@@ -33,12 +33,12 @@ r = M.parse(`${U1}:x:vpn\r\n---\n`);
 eq(r.vpns.length, 1, "CRLF does not crash");
 
 // ---- evaluate ----
-const fresh = () => ({ prevState: {}, manualDown: {}, autoFailed: {}, autoFails: {}, autoTried: {} });
+const fresh = () => ({ prevState: {}, manualDown: {}, autoFailed: {}, autoFails: {}, autoTried: {}, badProbes: {} });
 const ctx = (o) => Object.assign({ autoUuids: [], busyUuid: "", netUp: true, actionRunning: false }, o);
 const vp = (uuid, state, name) => ({ uuid, name: name || uuid, type: "vpn", state, dupe: false });
 let st = fresh();
 let e = M.evaluate([vp(U1, "up")], st, ctx(), 1000);
-eq(e, { drops: [], connect: "" }, "up: nothing to do");
+eq(e, { drops: [], connect: "", reconnect: "" }, "up: nothing to do");
 e = M.evaluate([vp(U1, "down", "Work")], st, ctx(), 2000);
 eq(e.drops, [{ uuid: U1, name: "Work", auto: false }], "drop after up is reported");
 e = M.evaluate([vp(U1, "down", "Work")], st, ctx(), 3000);
@@ -47,7 +47,7 @@ eq(e.drops, [], "drop reported once");
 st = fresh(); M.evaluate([vp(U1, "up")], st, ctx(), 1);
 st.manualDown[U1] = true;
 e = M.evaluate([vp(U1, "down")], st, ctx({ autoUuids: [U1] }), 100000);
-eq(e, { drops: [], connect: "" }, "manual down: no drop, no auto-connect");
+eq(e, { drops: [], connect: "", reconnect: "" }, "manual down: no drop, no auto-connect");
 
 st = fresh(); M.evaluate([vp(U1, "up")], st, ctx(), 1);
 e = M.evaluate([vp(U1, "down")], st, ctx({ busyUuid: U1 }), 2);
@@ -55,7 +55,7 @@ eq(e.drops, [], "busy uuid: no drop notice");
 
 st = fresh(); M.evaluate([vp(U1, "up")], st, ctx({ autoUuids: [U1] }), 1);
 e = M.evaluate([vp(U1, "down", "W")], st, ctx({ autoUuids: [U1] }), 100000);
-eq(e, { drops: [{ uuid: U1, name: "W", auto: true }], connect: U1 }, "auto vpn drops: notice (auto) and reconnect");
+eq(e, { drops: [{ uuid: U1, name: "W", auto: true }], connect: U1, reconnect: "" }, "auto vpn drops: notice (auto) and reconnect");
 e = M.evaluate([vp(U1, "down")], st, ctx({ autoUuids: [U1] }), 100000 + 29000);
 eq(e.connect, "", "no retry within 30 s");
 e = M.evaluate([vp(U1, "down")], st, ctx({ autoUuids: [U1] }), 100000 + 30001);
@@ -82,6 +82,32 @@ eq(M.escapeMarkup("a & <b>"), "a &amp; &lt;b&gt;", "markup escaped");
 eq(M.escapeMarkup("&lt;"), "&amp;lt;", "ampersand first, no double decoding");
 eq(M.notifyCommand("VPN", "x", false), ["notify-send", "--", "VPN", "x"], "plain command");
 eq(M.notifyCommand("t", "-oops <img>", true), ["notify-send", "-u", "critical", "--", "t", "-oops &lt;img&gt;"], "critical, leading dash safe, markup escaped");
+
+// ---- dead tunnel ("connected" but no traffic) ----
+const bad = { [U1]: "bad" }, old = { [U1]: { ip: "10.0.0.2", ts: 1 } };
+const probe = (t, o) => M.evaluate([vp(U1, "up", "Work")], st, ctx(Object.assign({ autoUuids: [U1], health: bad, info: old }, o)), t);
+st = fresh();
+eq([probe(100000).reconnect, probe(103000).reconnect, probe(106000).reconnect], ["", "", U1], "reconnect after 3 bad probes in a row");
+eq(probe(107000).reconnect, "", "counter restarts after a reconnect");
+st = fresh(); probe(100000); probe(103000); probe(106000);
+st = fresh(); probe(100000); probe(103000);
+eq(probe(106000, { health: { [U1]: "ok" } }).reconnect, "", "an ok probe resets the count");
+eq(probe(109000).reconnect, "", "...and it starts again from one");
+st = fresh();
+for (let t = 100000; t < 112000; t += 3000) probe(t, { health: { [U1]: "unknown" } });
+eq(probe(112000, { health: { [U1]: "unknown" } }).reconnect, "", "unknown is never a reason to restart");
+st = fresh();
+for (let t = 100000; t < 112000; t += 3000) probe(t, { autoUuids: [] });
+eq(probe(112000, { autoUuids: [] }).reconnect, "", "not marked auto: no restart");
+st = fresh();
+for (let t = 100000; t < 112000; t += 3000) probe(t, { info: { [U1]: { ip: "x", ts: 99 } } });
+eq(probe(112000, { info: { [U1]: { ip: "x", ts: 99 } } }).reconnect, "", "first 30 s after connecting are ignored");
+st = fresh(); probe(100000); probe(103000);
+eq(probe(106000, { actionRunning: true }).reconnect, "", "no restart while an action runs");
+st = fresh(); probe(100000); probe(103000);
+eq(probe(106000, { netUp: false }).reconnect, "", "no restart without network");
+r = M.parse(`${U1}:A:vpn\n---\n${U1}:activated\nNET:1\nHEALTH:${U1}:bad\nHEALTH:${U2}\n`);
+eq([r.health[U1], r.health[U2]], ["bad", "unknown"], "HEALTH parsed, short line tolerated");
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

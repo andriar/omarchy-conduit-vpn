@@ -2,6 +2,8 @@
   "drop.title": "VPN terputus",
   "drop.body": "%1 putus.",
   "drop.bodyAuto": "%1 putus. Mencoba menyambung ulang...",
+  "stale.title": "VPN tidak merespons",
+  "stale.body": "%1 terlihat tersambung tapi tidak ada lalu lintas. Menyambung ulang...",
   "time.justNow": "baru saja",
   "time.minutes": "%1 mnt",
   "time.hoursMinutes": "%1 j %2 m",

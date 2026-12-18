@@ -67,6 +67,8 @@ Panel {
   property bool actionAuto: false
   property bool netUp: false
   property var info: ({})          // uuid -> { ip, ts } for connected VPNs
+  property var health: ({})        // uuid -> "ok" | "bad" | "unknown": does the tunnel carry traffic
+  property var badProbes: ({})
   property double nowMs: 0
 
   // Extra settings in the settings view.
@@ -119,6 +121,7 @@ Panel {
   function parse(text) {
     var r = Model.parse(text)
     root.info = r.info
+    root.health = r.health
     root.netUp = r.netUp
     root.nowMs = Date.now()
     root.vpns = r.vpns
@@ -151,15 +154,21 @@ Panel {
   // user switched off stays off, and a failed login is not retried in a loop.
   function evaluate(list) {
     var st = { prevState: root.prevState, manualDown: root.manualDown, autoFailed: root.autoFailed,
-               autoFails: root.autoFails, autoTried: root.autoTried }
+               autoFails: root.autoFails, autoTried: root.autoTried, badProbes: root.badProbes }
     var r = Model.evaluate(list, st,
-      { autoUuids: root.autoUuids, busyUuid: root.busyUuid, netUp: root.netUp, actionRunning: actionProc.running },
+      { autoUuids: root.autoUuids, busyUuid: root.busyUuid, netUp: root.netUp, actionRunning: actionProc.running,
+        health: root.health, info: root.info },
       Date.now())
     for (var i = 0; i < r.drops.length; i++) {
       root.notify(strings.t("drop.title"),
         (r.drops[i].auto ? strings.t("drop.bodyAuto") : strings.t("drop.body")).arg(r.drops[i].name), true)
     }
     if (r.connect !== "") root.runAction(r.connect, "up", true, "")
+    // Connected on paper but nothing passes: restart it, as the user would by toggling it off and on.
+    if (r.reconnect !== "") {
+      root.notify(strings.t("stale.title"), strings.t("stale.body").arg(root.nameOf(r.reconnect)), false)
+      root.runAction(r.reconnect, "reconnect", true, "")
+    }
   }
 
   // "11 min", "1 h 05 m", "2 d 3 h" since the VPN came up (wording from the catalog).

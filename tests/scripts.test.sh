@@ -19,6 +19,14 @@ echo "$*" >> "$FAKE_DIR/journal.args"
 exit 0
 JEOF
 chmod +x "$W/bin/journalctl"
+# ping stand-in: succeeds unless $FAKE_DIR/noping exists; logs the target (last argument).
+cat > "$W/bin/ping" <<'PEOF'
+#!/usr/bin/env bash
+echo "${@: -1}" >> "$FAKE_DIR/ping.log"
+[ -f "$FAKE_DIR/noping" ] && exit 1
+exit 0
+PEOF
+chmod +x "$W/bin/ping"
 export PATH="$W/bin:$PATH" FAKE_DIR="$W/state" XDG_RUNTIME_DIR="$W"
 U1=11111111-1111-1111-1111-111111111111; U2=22222222-2222-2222-2222-222222222222; U3=33333333-3333-3333-3333-333333333333
 reset() {
@@ -38,6 +46,15 @@ grep -q "Wired" <<<"$out" && bad "list shows non-VPN" || ok "list hides non-VPN"
 grep -q "^Office\\\\: HQ\|:Office\\\\: HQ:vpn$" <<<"$out" && ok "list: colon in name stays escaped" || bad "list escaped colon" "$out"
 grep -q "^NET:1$" <<<"$out" && ok "list: NET counts non-VPN active" || bad "list NET" "$out"
 grep -q "^INFO:$U1:10.8.0.2:1700000000$" <<<"$out" && ok "list: INFO ip and timestamp" || bad "list INFO" "$out"
+# health: a route to the server's tunnel address in the same /16 is the probe target
+printf '%s\n' "$U1|IP4.ADDRESS|10.8.0.2/24" "$U1|IP4.ROUTE|dst = 10.8.0.1/32, nh = 10.8.0.2, mt = 50| dst = 10.8.0.2/32, nh = 0.0.0.0, mt = 50| dst = 8.8.8.8/32, nh = 10.8.0.2, mt = 50| dst = 10.9.0.0/16, nh = 10.8.0.2, mt = 50" >> "$FAKE_DIR/props"
+out=$(run vpn-list.sh)
+grep -q "^HEALTH:$U1:ok$" <<<"$out" && ok "health: ok when the probe answers" || bad "health ok" "$out"
+eq "$(cat "$FAKE_DIR/ping.log")" "10.8.0.1" "health: pings the server's tunnel address, not our own or the internet"
+touch "$FAKE_DIR/noping"; out=$(run vpn-list.sh)
+grep -q "^HEALTH:$U1:bad$" <<<"$out" && ok "health: bad when nothing answers" || bad "health bad" "$out"
+reset; touch "$FAKE_DIR/noping"; out=$(run vpn-list.sh)
+grep -q "^HEALTH:$U1:unknown$" <<<"$out" && ok "health: unknown without a probe address, never bad" || bad "health unknown" "$out"
 reset; : > "$FAKE_DIR/active"; out=$(run vpn-list.sh)
 grep -q "^NET:0$" <<<"$out" && ! grep -q "^INFO" <<<"$out" && ok "list: nothing active" || bad "list idle" "$out"
 
