@@ -2,6 +2,8 @@
   "drop.title": "VPN dropped",
   "drop.body": "%1 dropped.",
   "drop.bodyAuto": "%1 dropped. Trying to reconnect...",
+  "stale.title": "VPN not responding",
+  "stale.body": "%1 looks connected but no traffic passes. Reconnecting...",
   "time.justNow": "just now",
   "time.minutes": "%1 min",
   "time.hoursMinutes": "%1 h %2 m",

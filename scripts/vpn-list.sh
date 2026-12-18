@@ -5,6 +5,29 @@
 #   UUID:STATE ... (active connections)
 #   NET:<n>               how many non-VPN connections are up (is there a network at all)
 #   INFO:<uuid>:<ip>:<ts> address and activation time of each connected VPN
+#   HEALTH:<uuid>:<ok|bad|unknown>  does the tunnel really carry traffic (see health())
+#
+# NetworkManager keeps calling an OpenVPN connection "activated" while OpenVPN restarts itself
+# after a ping timeout; if that restart goes wrong the VPN looks connected but nothing passes.
+# health() pings an address inside the tunnel (routing sends it through the tunnel; if the route is
+# gone it leaves by the normal way and times out, which is also "bad"): the VPN gateway, or a /32 route (usually the
+# server's own tunnel address) in the same /16 as our tunnel address. If the profile gives no such
+# address the answer is "unknown" and nothing is ever restarted because of it.
+health() {
+  local u=$1 ip gw cands t found=0
+  ip=$(nmcli -g IP4.ADDRESS connection show uuid "$u" 2>/dev/null | head -1 | cut -d/ -f1)
+  [ -n "$ip" ] || { echo unknown; return; }
+  gw=$(nmcli -g IP4.GATEWAY connection show uuid "$u" 2>/dev/null | head -1)
+  cands=$(nmcli -g IP4.ROUTE connection show uuid "$u" 2>/dev/null | tr '|' '\n' \
+    | sed -n -E 's/^ *dst = ([0-9.]+)\/32, nh = ([0-9.]+).*/\1 \2/p' \
+    | awk -v me="$ip" -v pre="$(cut -d. -f1,2 <<<"$ip")" '$1 != me && $1 != $2 && index($1, pre".") == 1 {print $1}' | head -2)
+  [ -n "$gw" ] && [ "$gw" != "--" ] && cands="$gw $cands"
+  for t in $cands; do
+    found=1
+    if ping -c1 -W1 "$t" >/dev/null 2>&1; then echo ok; return; fi
+  done
+  [ "$found" = 1 ] && echo bad || echo unknown
+}
 nmcli -t -f UUID,NAME,TYPE connection show | grep -E ':(vpn|wireguard)$'
 echo '---'
 nmcli -t -f UUID,STATE connection show --active
@@ -13,5 +36,6 @@ for u in $(nmcli -t -f UUID,TYPE connection show --active | grep -E ':(vpn|wireg
   ip=$(nmcli -t -f IP4.ADDRESS connection show uuid "$u" 2>/dev/null | head -1 | cut -d: -f2 | cut -d/ -f1)
   ts=$(nmcli -g connection.timestamp connection show uuid "$u" 2>/dev/null)
   echo "INFO:$u:$ip:$ts"
+  echo "HEALTH:$u:$(health "$u")"
 done
 exit 0
