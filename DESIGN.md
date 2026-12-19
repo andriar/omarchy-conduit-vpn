@@ -60,7 +60,7 @@ Data for the charts comes from `Model.hist*` (pure functions, unit-tested): one 
 
 ## Views
 
-**Popup.** 384 px wide (content width 380 at default scale), at most 552 px high. Views: *list*, *detail*, and the drill-downs *settings*, *add*, *code*. A drill-down starts with a back arrow and the item's name. Esc goes back one level.
+**Popup.** 416 px wide (content width 412 at default scale), at most 552 px high. Views: *list*, *detail*, and the drill-downs *settings*, *add*, *code*. A drill-down starts with a back arrow and the item's name. Esc goes back one level.
 
 **List row** (52 px): name (bold when connected), dim subtitle, then controls: sparkline (connected only), extras (key), gear, switch. Tapping the row opens its **detail**. Only the switch toggles (Enter on a keyboard-selected row still toggles).
 
