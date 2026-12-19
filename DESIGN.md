@@ -48,8 +48,10 @@ Shared kit (`Conduit*.qml`, pinned by `ui.lock`, see "Sharing the kit"):
 | `ConduitSegmented` | One of 2 to 4 options on a pill track; the selected pill slides in 140 ms. `options`, `value`, `changed(value)`. |
 | `ConduitEqColumns` | An equalizer as dot columns, -range to +range dB. `bands`, `committed(index, db)`. |
 | `ConduitBattery` | Dot numeral plus a ten-dot gauge. Charging blinks the next dot, low turns the dots into rings (never red). |
+| `ConduitBarIcon` | The bar icon, in dots (kit v7). `icon` is a key of `Glyphs.BAR_ICONS` (6 x 6 at a 2 px pitch = 12 px, the bar's icon size). One icon per state (shield-off, shield-on); the dots morph, the colour never changes. Needs `Glyphs.js`. |
+| `ConduitIconButton` | Round icon button for popup headers and rows with a dot icon (`icon` = key of `Glyphs.ICONS`). 6 % tint on hover, 12 % pressed, no outline. |
 
-Dot components (part of the pinned kit from version 3; `Glyphs.js` is still copied by hand):
+Dot components (part of the pinned kit from version 3; `Glyphs.js` is pinned by `ui.lock` too from version 7):
 
 | Component | Use it for |
 |---|---|
