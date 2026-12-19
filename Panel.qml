@@ -981,7 +981,8 @@ Panel {
                 Spark {
                   id: rowSpark
                   anchors.verticalCenter: parent.verticalCenter
-                  visible: row.isUp && points.length > 1
+                  // Only once there is a line worth drawing (4 answered probes); it never squeezes the subtitle.
+                  visible: row.isUp && points.filter(function(p) { return !p.none && !p.lost }).length >= 4
                   ink: root.foreground
                   property var series: { root.histTick; return row.isUp ? Model.histSeries(root.hist, row.modelData.uuid, "15m", root.nowMs) : null }
                   points: series ? series.points.slice(-40) : []

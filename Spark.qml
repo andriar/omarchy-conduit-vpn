@@ -10,7 +10,7 @@ Canvas {
   property real vmax: 30
   property color ink: Commons.Color.foreground
   property color signal: Commons.Color.urgent
-  implicitWidth: Style.space(60)
+  implicitWidth: Style.space(40)
   implicitHeight: Style.space(24)
   onPointsChanged: requestPaint()
   onVmaxChanged: requestPaint()

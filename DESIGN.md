@@ -53,7 +53,7 @@ Dot components (plugin-local, not yet part of the pinned kit):
 | `DotIcon` | An 11 x 11 icon by name. |
 | `StatusLED` | `up`, `connecting`, `down`, `fault`. Breathes only while `ambient` is true. |
 | `LatencyChart` | The line chart: 40 px y-label gutter, dotted grid and fill, lost band, restart marks, hover tooltip, scroll and glide on new data. |
-| `Spark` | 60 x 24 latency line for a list row. |
+| `Spark` | 40 x 24 latency line for a list row. |
 
 Data for the charts comes from `Model.hist*` (pure functions, unit-tested): one probe per refresh, 1-minute buckets for 24 h, raw samples for 15 min, saved to `~/.local/state/omarchy-conduit/history/<uuid>.tsv`.
 
