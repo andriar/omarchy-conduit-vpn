@@ -44,6 +44,10 @@ Shared kit (`Conduit*.qml`, pinned by `ui.lock`, see "Sharing the kit"):
 | `ConduitButton` | Pill actions. `primary` = the one solid ink button, default = soft tint, `danger` looks like the default (the confirm step warns). |
 | `ConduitField` | Single-line input: soft fill, 1 px ink ring only while focused. |
 | `ConduitToggleRow` | A setting: title, one dim line, a switch. |
+| `ConduitSlider` | A value on a line of dots (kit v5). Unipolar or bipolar; steps, never eased; `released(value)` once per gesture. |
+| `ConduitSegmented` | One of 2 to 4 options on a pill track; the selected pill slides in 140 ms. `options`, `value`, `changed(value)`. |
+| `ConduitEqColumns` | An equalizer as dot columns, -range to +range dB. `bands`, `committed(index, db)`. |
+| `ConduitBattery` | Dot numeral plus a ten-dot gauge. Charging blinks the next dot, low turns the dots into rings (never red). |
 
 Dot components (part of the pinned kit from version 3; `Glyphs.js` is still copied by hand):
 
