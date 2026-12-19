@@ -35,7 +35,7 @@ done
 # The shared UI kit must match ui.lock (edit a component -> scripts/ui-lock.sh <version>).
 [[ -f ui.lock ]] || fail "ui.lock is missing"
 grep -E '^[0-9a-f]{64}  ' ui.lock | sha256sum -c --quiet 2>/dev/null || fail "a Conduit*.qml component does not match ui.lock (run scripts/ui-lock.sh <version>, or scripts/sync-ui.sh in a downstream plugin)"
-for f in Conduit*.qml; do
+for f in Conduit*.qml Glyphs.js; do
   grep -q -E "^[0-9a-f]{64}  $f$" ui.lock || fail "$f is not listed in ui.lock"
 done
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regenerate ui.lock: the version and SHA-256 of every shared Conduit*.qml component.
+# Regenerate ui.lock: the version and SHA-256 of every shared Conduit*.qml component and Glyphs.js.
 # Run it after you change a component:  scripts/ui-lock.sh <new-version>
 # Downstream Conduit plugins copy these files with scripts/sync-ui.sh and verify them against ui.lock.
 set -euo pipefail
@@ -13,6 +13,6 @@ version="${1:-${current:-1}}"
   echo "# Conduit UI kit lock. Source of truth: andriar/omarchy-conduit-vpn"
   echo "# Regenerate with scripts/ui-lock.sh <version> after changing a Conduit*.qml component."
   echo "version $version"
-  sha256sum Conduit*.qml
+  sha256sum Conduit*.qml Glyphs.js
 } > ui.lock
 echo "ui-lock: version $version, $(grep -c -E '^[0-9a-f]{64}  ' ui.lock) components"

@@ -753,11 +753,11 @@ Panel {
 
   // ---- bar icon ------------------------------------------------------------
 
-  BarIconButton {
+  ConduitBarIcon {
     id: button
     anchors.fill: parent
     bar: root.bar
-    text: ""
+    icon: root.anyUp ? "shield-on" : "shield-off"
     active: root.anyUp
     activeColor: root.foreground
     opacity: root.busyUuid !== "" || root.anyConnecting ? 0.5 : (root.anyUp ? 1.0 : 0.7)
@@ -844,12 +844,12 @@ Panel {
             font.bold: true
           }
 
-          PanelActionButton {
+          ConduitIconButton {
             id: addButton
             anchors.right: parent.right
             anchors.rightMargin: column.inset - Style.space(4)
             anchors.verticalCenter: parent.verticalCenter
-            iconText: ""
+            icon: "plus"
             tooltipText: strings.t("tip.add")
             foreground: root.foreground
             fontFamily: root.fontFamily
@@ -972,9 +972,9 @@ Panel {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: Style.space(8)
 
-                PanelActionButton {
+                ConduitIconButton {
                   anchors.verticalCenter: parent.verticalCenter
-                  iconText: ""
+                  icon: "key"
                   tooltipText: strings.t("tip.otp")
                   foreground: root.foreground
                   fontFamily: root.fontFamily
@@ -993,9 +993,9 @@ Panel {
                   vmax: series ? series.vmax : 30
                 }
 
-                PanelActionButton {
+                ConduitIconButton {
                   anchors.verticalCenter: parent.verticalCenter
-                  iconText: ""
+                  icon: "gear"
                   tooltipText: strings.t("tip.settings")
                   foreground: root.foreground
                   fontFamily: root.fontFamily
@@ -1021,9 +1021,9 @@ Panel {
           width: parent.width
           spacing: Style.space(8)
 
-          PanelActionButton {
+          ConduitIconButton {
             anchors.verticalCenter: parent.verticalCenter
-            iconText: ""
+            icon: "back"
             tooltipText: strings.t("tip.back")
             foreground: root.foreground
             fontFamily: root.fontFamily
@@ -1042,9 +1042,9 @@ Panel {
             font.bold: true
           }
 
-          PanelActionButton {
+          ConduitIconButton {
             anchors.verticalCenter: parent.verticalCenter
-            iconText: ""
+            icon: "gear"
             tooltipText: strings.t("tip.settings")
             foreground: root.foreground
             fontFamily: root.fontFamily
@@ -1226,9 +1226,9 @@ Panel {
           width: parent.width
           spacing: Style.space(8)
 
-          PanelActionButton {
+          ConduitIconButton {
             anchors.verticalCenter: parent.verticalCenter
-            iconText: ""
+            icon: "back"
             tooltipText: strings.t("tip.back")
             foreground: root.foreground
             fontFamily: root.fontFamily
@@ -1329,9 +1329,9 @@ Panel {
           width: parent.width
           spacing: Style.space(8)
 
-          PanelActionButton {
+          ConduitIconButton {
             anchors.verticalCenter: parent.verticalCenter
-            iconText: "\uf060"
+            icon: "back"
             tooltipText: strings.t("tip.back")
             foreground: root.foreground
             fontFamily: root.fontFamily
@@ -1421,9 +1421,9 @@ Panel {
           width: parent.width
           spacing: Style.space(8)
 
-          PanelActionButton {
+          ConduitIconButton {
             anchors.verticalCenter: parent.verticalCenter
-            iconText: ""
+            icon: "back"
             tooltipText: strings.t("tip.back")
             foreground: root.foreground
             fontFamily: root.fontFamily
