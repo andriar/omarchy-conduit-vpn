@@ -28,7 +28,7 @@ Item {
 
   ConduitDotNumeral {
     id: numeral
-    pitch: Style.space(6)
+    pitch: Style.space(8)
     slots: 3
     lit: root.foreground
     text: root.known ? String(Math.min(100, root.percent)) : "-"
@@ -49,7 +49,7 @@ Item {
   Row {
     id: gauge
     y: numeral.height + Style.space(10)
-    spacing: Style.space(6)
+    spacing: Style.space(8)
 
     Repeater {
       model: 10
