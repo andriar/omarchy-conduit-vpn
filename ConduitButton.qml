@@ -2,11 +2,11 @@ import QtQuick
 import qs.Commons
 import qs.Commons as Commons
 
-// Text button of the Conduit Dot design, in monochrome:
-//   primary   : filled with ink (the one main action of a view)
-//   (default) : outlined, secondary
-//   danger    : outlined like the default; the two-step confirm carries the warning, not a colour
-// Hover and press use ink overlays (6 % / 12 %), press scales to 0.97.
+// Pill button of the Conduit Dot design. No outlines, only fills:
+//   primary   : filled with ink, text in the background colour (the one main action of a view)
+//   (default) : a soft ink tint (10 %); hover 16 %, press 22 %
+//   danger    : looks like the default; the two-step confirm carries the warning, not a colour
+// Press scales to 0.97.
 Rectangle {
   id: root
 
@@ -21,20 +21,17 @@ Rectangle {
   readonly property bool hot: mouse.containsMouse && enabled
   readonly property bool down: mouse.pressed && enabled
 
-  implicitHeight: Style.space(32)
-  implicitWidth: label.implicitWidth + Style.space(28)
-  radius: Style.cornerRadius
+  implicitHeight: Style.space(36)
+  implicitWidth: label.implicitWidth + Style.space(32)
+  radius: height / 2
   opacity: enabled ? 1 : 0.45
   scale: down ? 0.97 : 1
 
   color: primary
     ? Qt.rgba(foreground.r, foreground.g, foreground.b, down ? 0.76 : (hot ? 0.88 : 1))
-    : Qt.rgba(foreground.r, foreground.g, foreground.b, down ? 0.12 : (hot ? 0.06 : 0))
-  border.width: primary ? 0 : 1
-  border.color: Qt.rgba(foreground.r, foreground.g, foreground.b, (hot || down) ? 1 : 0.38)
+    : Qt.rgba(foreground.r, foreground.g, foreground.b, down ? 0.22 : (hot ? 0.16 : 0.10))
 
   Behavior on color { ColorAnimation { duration: Style.duration(root.down ? 80 : 90) } }
-  Behavior on border.color { ColorAnimation { duration: Style.duration(90) } }
   Behavior on scale { NumberAnimation { duration: Style.duration(root.down ? 80 : 120); easing.type: Easing.OutCubic } }
 
   Text {
