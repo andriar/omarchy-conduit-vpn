@@ -72,5 +72,18 @@
   "cfg.delete": "Hapus",
   "cfg.deleteConfirm": "Yakin? Klik lagi",
   "cfg.loadFailed": "Pengaturan %1 tidak bisa dibaca. Tidak ada yang diubah.",
-  "save.passwordInvalid": "Password ini tidak bisa disimpan: NetworkManager tidak bisa menyimpan koma, baris baru, atau spasi di awal atau akhir. Ganti password atau sambungkan lewat ikon kunci."
+  "save.passwordInvalid": "Password ini tidak bisa disimpan: NetworkManager tidak bisa menyimpan koma, baris baru, atau spasi di awal atau akhir. Ganti password atau sambungkan lewat ikon kunci.",
+  "detail.fault": "Tidak ada trafik",
+  "detail.faultBody": "Terowongan aktif tetapi tidak ada data yang lewat. Menyambung ulang otomatis...",
+  "detail.reconnect": "Sambung ulang",
+  "detail.reconnectNow": "Sambung ulang sekarang",
+  "range.15m": "15 mnt",
+  "range.1h": "1 jam",
+  "range.24h": "24 jam",
+  "stat.lost": "Hilang · %1",
+  "stat.restarts": "Restart · %1",
+  "chart.collecting": "Mengumpulkan data...",
+  "chart.lost": "tidak ada jawaban",
+  "chart.restart": "restart",
+  "chart.now": "sekarang"
 }

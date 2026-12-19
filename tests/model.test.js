@@ -2,7 +2,7 @@
 const fs = require("fs");
 const path = require("path");
 const src = fs.readFileSync(path.join(__dirname, "..", "Model.js"), "utf8").replace(/^\.pragma library\s*$/m, "");
-const M = new Function(src + "\nreturn { parse, evaluate, escapeMarkup, notifyCommand };")();
+const M = new Function(src + "\nreturn { parse, evaluate, escapeMarkup, notifyCommand, newHistory, histAdd, histRestart, histSeries, histRecent, histSerialize, histLoad };")();
 
 let pass = 0, fail = 0;
 const eq = (a, b, m) => { const ok = JSON.stringify(a) === JSON.stringify(b); ok ? pass++ : fail++; console.log((ok ? "PASS " : "FAIL ") + m + (ok ? "" : `  got ${JSON.stringify(a)} want ${JSON.stringify(b)}`)); };
@@ -108,6 +108,53 @@ st = fresh(); probe(100000); probe(103000);
 eq(probe(106000, { netUp: false }).reconnect, "", "no restart without network");
 r = M.parse(`${U1}:A:vpn\n---\n${U1}:activated\nNET:1\nHEALTH:${U1}:bad\nHEALTH:${U2}\n`);
 eq([r.health[U1], r.health[U2]], ["bad", "unknown"], "HEALTH parsed, short line tolerated");
+
+// ---- rtt in HEALTH ----
+r = M.parse(`${U1}:A:vpn\n---\n${U1}:activated\nHEALTH:${U1}:ok:12.4\nHEALTH:${U2}:bad:\nHEALTH:${U3}:ok:abc\n`);
+eq([r.health[U1], r.rtt[U1]], ["ok", 12.4], "HEALTH carries the rtt");
+eq([r.rtt[U2], r.rtt[U3]], [undefined, undefined], "no rtt when bad or not a number");
+
+// ---- latency history ----
+const NOW = Date.UTC(2026, 11, 19, 14, 42, 20);
+let h = M.newHistory();
+for (let t = NOW - 3600000; t < NOW; t += 3000) M.histAdd(h, U1, t, 10 + (t / 3000) % 5);
+M.histAdd(h, U1, NOW, -1);
+M.histRestart(h, U1, NOW - 1500000);
+let sr = M.histSeries(h, U1, "1h", NOW);
+eq(sr.points.length, 60, "1 h = 60 one-minute points");
+eq([sr.restarts, sr.points.filter(p => p.restart).length], [1, 1], "one restart, one marker");
+let hl = M.newHistory();
+M.histAdd(hl, U1, NOW - 30000, -1);
+let sl = M.histSeries(hl, U1, "1h", NOW);
+eq(sl.points.filter(p => p.lost).length, 1, "a slot with only unanswered probes is lost");
+eq(sl.points.filter(p => !p.none).length, 1, "other slots stay empty (gap, not fault)");
+eq(sr.points[59].lost, false, "a slot with answers and one miss is not lost");
+eq(sr.lostPct > 0 && sr.lostPct < 1, true, "lost percentage counts the unanswered probe");
+eq(sr.vmax % 10, 0, "vmax rounded up to 10");
+eq(sr.vmax >= 20 && sr.vmax <= 30, true, "vmax is 1.5 x p95, rounded up");
+let s15 = M.histSeries(h, U1, "15m", NOW);
+eq(s15.points.length, 100, "15 min = 100 points of 9 s");
+eq(s15.restarts, 0, "the restart is older than 15 min");
+eq(M.histSeries(h, U1, "24h", NOW).points.length, 96, "24 h = 96 points of 15 min");
+eq(M.histSeries(M.newHistory(), U1, "1h", NOW).points.every(p => p.none), true, "no data: every slot is a gap, not a fault");
+eq(M.histSeries(M.newHistory(), U1, "1h", NOW).vmax, 30, "no data: default scale");
+let w1 = M.histSeries(h, U1, "1h", NOW), w2 = M.histSeries(h, U1, "1h", NOW + 30000), w3 = M.histSeries(h, U1, "1h", NOW + 60000);
+eq([w1.startMs % 60000, w3.startMs - w1.startMs], [0, 60000], "window start moves a whole slot at a time");
+eq(w2.startMs, w1.startMs, "inside one slot the window does not move");
+eq(M.histRecent(h, U1, 5).length, 5, "histRecent returns n samples");
+// round trip and hygiene
+let txt = M.histSerialize(h), h2 = M.newHistory();
+M.histLoad(h2, txt, NOW);
+eq(JSON.stringify(M.histSeries(h2, U1, "1h", NOW).points.map(p => p.v)), JSON.stringify(sr.points.map(p => p.v)), "save then load gives the same chart");
+h2 = M.newHistory();
+M.histLoad(h2, "garbage\nnot-a-uuid 1 2 3 4 5 6\n" + U1 + " 99999999999 1 1 1 0 0\n" + U1 + " -5 1 1 1 0 0\n" + U1 + " 1 x 1 1 0 0\n", NOW);
+eq(Object.keys(h2.buckets).length, 0, "bad, future, negative and non-numeric lines are dropped");
+h = M.newHistory();
+for (let i = 0; i < 1600; i++) M.histAdd(h, U1, NOW - (1600 - i) * 60000, 10);
+eq(Object.keys(h.buckets[U1]).length <= 1440, true, "buckets are capped at 24 h");
+h = M.newHistory();
+for (let i = 0; i < 400; i++) M.histAdd(h, U1, NOW - 3000 * (400 - i), 10);
+eq(h.recent[U1].length <= 301, true, "recent samples are capped at 15 min");
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

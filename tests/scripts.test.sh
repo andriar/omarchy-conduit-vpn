@@ -24,6 +24,7 @@ cat > "$W/bin/ping" <<'PEOF'
 #!/usr/bin/env bash
 echo "${@: -1}" >> "$FAKE_DIR/ping.log"
 [ -f "$FAKE_DIR/noping" ] && exit 1
+echo "64 bytes from ${@: -1}: icmp_seq=1 ttl=64 time=12.3 ms"
 exit 0
 PEOF
 chmod +x "$W/bin/ping"
@@ -49,12 +50,12 @@ grep -q "^INFO:$U1:10.8.0.2:1700000000$" <<<"$out" && ok "list: INFO ip and time
 # health: a route to the server's tunnel address in the same /16 is the probe target
 printf '%s\n' "$U1|IP4.ADDRESS|10.8.0.2/24" "$U1|IP4.ROUTE|dst = 10.8.0.1/32, nh = 10.8.0.2, mt = 50| dst = 10.8.0.2/32, nh = 0.0.0.0, mt = 50| dst = 8.8.8.8/32, nh = 10.8.0.2, mt = 50| dst = 10.9.0.0/16, nh = 10.8.0.2, mt = 50" >> "$FAKE_DIR/props"
 out=$(run vpn-list.sh)
-grep -q "^HEALTH:$U1:ok$" <<<"$out" && ok "health: ok when the probe answers" || bad "health ok" "$out"
+grep -q "^HEALTH:$U1:ok:12.3$" <<<"$out" && ok "health: ok when the probe answers" || bad "health ok" "$out"
 eq "$(cat "$FAKE_DIR/ping.log")" "10.8.0.1" "health: pings the server's tunnel address, not our own or the internet"
 touch "$FAKE_DIR/noping"; out=$(run vpn-list.sh)
-grep -q "^HEALTH:$U1:bad$" <<<"$out" && ok "health: bad when nothing answers" || bad "health bad" "$out"
+grep -q "^HEALTH:$U1:bad:$" <<<"$out" && ok "health: bad when nothing answers" || bad "health bad" "$out"
 reset; touch "$FAKE_DIR/noping"; out=$(run vpn-list.sh)
-grep -q "^HEALTH:$U1:unknown$" <<<"$out" && ok "health: unknown without a probe address, never bad" || bad "health unknown" "$out"
+grep -q "^HEALTH:$U1:unknown:$" <<<"$out" && ok "health: unknown without a probe address, never bad" || bad "health unknown" "$out"
 reset; : > "$FAKE_DIR/active"; out=$(run vpn-list.sh)
 grep -q "^NET:0$" <<<"$out" && ! grep -q "^INFO" <<<"$out" && ok "list: nothing active" || bad "list idle" "$out"
 
@@ -131,6 +132,20 @@ chmod 500 "$XDG_STATE_HOME/omarchy-conduit"; AUTO_LIST=x run vpn-auto-save.sh 2>
 chmod 700 "$XDG_STATE_HOME/omarchy-conduit"
 [ "$rc" -ne 0 ] && ok "auto-save: unwritable folder fails" || bad "auto-save unwritable"
 eq "$(cat "$XDG_STATE_HOME/omarchy-conduit/autoconnect" | wc -l)" 1 "auto-save: old file intact after a failed save"
+unset XDG_STATE_HOME
+
+# ---- vpn-history-save.sh / vpn-history-load.sh ----
+export XDG_STATE_HOME="$W/state-home2"
+LINE="$U1 100 5 60 15 0 0"
+HIST_UUID=$U1 HIST_TEXT="$LINE
+" run vpn-history-save.sh; eq "$?" 0 "history-save: exit 0"
+eq "$(cat "$XDG_STATE_HOME/omarchy-conduit/history/$U1.tsv")" "$LINE" "history-save: text written"
+if HIST_UUID="../evil" HIST_TEXT=x run vpn-history-save.sh 2>/dev/null; then bad "history-save accepted a bad id"; else ok "history-save: bad id refused"; fi
+eq "$(ls -A "$XDG_STATE_HOME/omarchy-conduit/history" | wc -l)" 1 "history-save: no temp files left"
+HIST_UUID=$U2 HIST_TEXT="$U2 1 1 1 1 0 0
+" run vpn-history-save.sh
+eq "$(run vpn-history-load.sh | wc -l)" 2 "history-load: prints every saved file"
+rm -rf "$XDG_STATE_HOME"; eq "$(run vpn-history-load.sh | wc -l)" 0 "history-load: no folder is fine"
 unset XDG_STATE_HOME
 
 # ---- vpn-import.sh ----

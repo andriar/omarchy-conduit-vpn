@@ -31,8 +31,17 @@ Panel {
   property int cursorIndex: 0
   property bool cursorActive: false
 
-  // "list" | "config" | "add"
+  // "list" | "detail" | "config" | "add" | "otp"
   property string view: "list"
+  // Latency history (see Model.hist*), the VPN shown in the detail view and its time range.
+  property var hist: Model.newHistory()
+  property var rtt: ({})
+  property int histTick: 0
+  property string detailUuid: ""
+  property string detailName: ""
+  property string range: "1h"
+  property var histSaveQueue: []
+  property double histSavedAt: 0
   property string configUuid: ""
   property string configName: ""
   property bool splitTunnel: true
@@ -122,11 +131,75 @@ Panel {
     var r = Model.parse(text)
     root.info = r.info
     root.health = r.health
+    root.rtt = r.rtt
     root.netUp = r.netUp
     root.nowMs = Date.now()
     root.vpns = r.vpns
+    root.recordSamples(r.vpns)
     if (root.cursorIndex >= r.vpns.length) root.cursorIndex = Math.max(0, r.vpns.length - 1)
     root.evaluate(r.vpns)
+  }
+
+  // One latency sample per connected VPN per refresh. A probe with no answer is stored as lost.
+  function recordSamples(list) {
+    var now = Date.now(), any = false
+    for (var i = 0; i < list.length; i++) {
+      var v = list[i]
+      if (v.state !== "up") continue
+      var h = root.health[v.uuid]
+      if (h === "bad") { Model.histAdd(root.hist, v.uuid, now, -1); any = true }
+      else if (h === "ok" && root.rtt[v.uuid] !== undefined) { Model.histAdd(root.hist, v.uuid, now, root.rtt[v.uuid]); any = true }
+    }
+    if (any) root.histTick++
+    if (root.hist.dirty && now - root.histSavedAt > 60000) saveHistory()
+  }
+
+  function saveHistory() {
+    root.histSavedAt = Date.now()
+    root.hist.dirty = false
+    var q = []
+    for (var u in root.hist.buckets) q.push(u)
+    root.histSaveQueue = q
+    nextHistorySave()
+  }
+
+  function nextHistorySave() {
+    if (histSaveProc.running || root.histSaveQueue.length === 0) return
+    var q = root.histSaveQueue.slice()
+    var u = q.shift()
+    root.histSaveQueue = q
+    histSaveProc.environment = { "HIST_UUID": u, "HIST_TEXT": Model.histSerialize(root.hist, u) }
+    histSaveProc.running = true
+  }
+
+  // ---- detail view ---------------------------------------------------------
+
+  function openDetail(uuid, name) {
+    if (!uuid) return
+    root.detailUuid = uuid
+    root.detailName = name
+    root.view = "detail"
+  }
+
+  function closeDetail() {
+    root.view = "list"
+    Qt.callLater(function() { if (panel.loadedContent) panel.loadedContent.forceActiveFocus() })
+  }
+
+  function vpnOf(uuid) {
+    for (var i = 0; i < vpns.length; i++) if (vpns[i].uuid === uuid) return vpns[i]
+    return null
+  }
+
+  // "up" | "connecting" | "down" | "fault": a tunnel that is up but passes no traffic is a fault.
+  function ledState(v) {
+    if (!v) return "down"
+    if (v.state === "up") return root.health[v.uuid] === "bad" ? "fault" : "up"
+    return v.state === "connecting" ? "connecting" : "down"
+  }
+
+  function clockLabel(ms) {
+    return Qt.locale(Commons.I18n.formatLocale).toString(new Date(ms), "HH:mm")
   }
 
   function notify(summary, body, critical) {
@@ -231,6 +304,7 @@ Panel {
       root.manualDown[uuid] = act === "down"
     }
     root.busyUuid = uuid
+    if (act === "reconnect") Model.histRestart(root.hist, uuid, Date.now())
     setStatus("", false)
     actionProc.environment = { "VPN_UUID": uuid, "VPN_ACT": act, "VPN_SECRET": secret || "" }
     actionProc.running = true
@@ -584,7 +658,24 @@ Panel {
     }
   }
 
-  Component.onCompleted: autoLoadProc.running = true
+  Process {
+    id: histLoadProc
+    command: ["bash", root.scriptsDir + "/vpn-history-load.sh"]
+    stdout: StdioCollector {
+      onStreamFinished: {
+        Model.histLoad(root.hist, text, Date.now())
+        root.histTick++
+      }
+    }
+  }
+
+  Process {
+    id: histSaveProc
+    command: ["bash", root.scriptsDir + "/vpn-history-save.sh"]
+    onExited: root.nextHistorySave()
+  }
+
+  Component.onCompleted: { autoLoadProc.running = true; histLoadProc.running = true }
 
   Process {
     id: pickProc
@@ -701,14 +792,15 @@ Panel {
       implicitHeight: column.implicitHeight
       anchors.fill: parent
       // The text fields own the keyboard while the settings / add view is open.
-      blocked: root.view !== "list"
+      blocked: root.view !== "list" && root.view !== "detail"
       onMoveRequested: function(dx, dy) {
+        if (root.view !== "list") return
         if (!root.cursorActive) { root.cursorActive = true; return }
         if (root.vpns.length === 0) return
         root.cursorIndex = Math.max(0, Math.min(root.vpns.length - 1, root.cursorIndex + dy))
       }
-      onActivateRequested: if (root.cursorActive) root.activateCursor()
-      onCloseRequested: root.close()
+      onActivateRequested: if (root.view === "list" && root.cursorActive) root.activateCursor()
+      onCloseRequested: { if (root.view === "detail") root.closeDetail(); else root.close() }
       onTabRequested: function(direction) { root.switchPanel(direction) }
 
       Column {
@@ -834,7 +926,7 @@ Panel {
                 id: rowMouse
                 anchors.fill: parent
                 hoverEnabled: true
-                onClicked: root.toggleVpn(row.modelData.uuid, row.modelData.state)
+                onClicked: root.openDetail(row.modelData.uuid, row.modelData.name)
               }
 
               Column {
@@ -886,6 +978,16 @@ Panel {
                   onClicked: root.openOtp(row.modelData.uuid, row.modelData.name)
                 }
 
+                Spark {
+                  id: rowSpark
+                  anchors.verticalCenter: parent.verticalCenter
+                  visible: row.isUp && points.length > 1
+                  ink: root.foreground
+                  property var series: { root.histTick; return row.isUp ? Model.histSeries(root.hist, row.modelData.uuid, "15m", root.nowMs) : null }
+                  points: series ? series.points.slice(-40) : []
+                  vmax: series ? series.vmax : 30
+                }
+
                 PanelActionButton {
                   anchors.verticalCenter: parent.verticalCenter
                   iconText: ""
@@ -905,6 +1007,216 @@ Panel {
               }
             }
           }
+        }
+
+        // ================= detail view =================
+
+        Row {
+          visible: root.view === "detail"
+          width: parent.width
+          spacing: Style.space(8)
+
+          PanelActionButton {
+            anchors.verticalCenter: parent.verticalCenter
+            iconText: ""
+            tooltipText: strings.t("tip.back")
+            foreground: root.foreground
+            fontFamily: root.fontFamily
+            onClicked: root.closeDetail()
+          }
+
+          Text {
+            anchors.verticalCenter: parent.verticalCenter
+            textFormat: Text.PlainText
+            width: parent.width - Style.space(88)
+            elide: Text.ElideRight
+            text: root.detailName
+            color: root.foreground
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.title
+            font.bold: true
+          }
+
+          PanelActionButton {
+            anchors.verticalCenter: parent.verticalCenter
+            iconText: ""
+            tooltipText: strings.t("tip.settings")
+            foreground: root.foreground
+            fontFamily: root.fontFamily
+            onClicked: root.openConfig(root.detailUuid, root.detailName)
+          }
+        }
+
+        Item {
+          id: heroRow
+          visible: root.view === "detail"
+          width: parent.width
+          height: Style.space(64)
+          readonly property var vpn: { root.vpns; return root.vpnOf(root.detailUuid) }
+          readonly property string led: root.ledState(vpn)
+          readonly property bool fault: led === "fault"
+
+          DotNumeral {
+            id: heroNum
+            anchors.left: parent.left
+            anchors.leftMargin: column.inset
+            anchors.verticalCenter: parent.verticalCenter
+            pitch: Style.space(8)
+            lit: root.foreground
+            slots: 3
+            text: {
+              var ms = root.rtt[root.detailUuid]
+              return (heroRow.led === "up" && ms !== undefined) ? String(Math.min(999, Math.round(ms))) : "-"
+            }
+          }
+
+          Column {
+            anchors.left: heroNum.right
+            anchors.leftMargin: Style.space(14)
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: Style.space(4)
+
+            Row {
+              spacing: Style.space(8)
+              StatusLED {
+                anchors.verticalCenter: parent.verticalCenter
+                state_: heroRow.led
+                ambient: root.opened && root.view === "detail"
+                ink: root.foreground
+                size: Style.space(16)
+              }
+              Text {
+                anchors.verticalCenter: parent.verticalCenter
+                textFormat: Text.PlainText
+                text: heroRow.fault ? strings.t("detail.fault") : (heroRow.led === "up" ? strings.t("state.connected") : (heroRow.led === "connecting" ? strings.t("state.connecting") : strings.t("state.disconnected")))
+                color: root.foreground
+                font.family: root.fontFamily
+                font.pixelSize: Style.font.body
+                font.bold: true
+              }
+            }
+            Text {
+              textFormat: Text.PlainText
+              text: "ms"
+              color: root.dim
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.bodySmall
+            }
+          }
+        }
+
+        Row {
+          id: rangeRow
+          visible: root.view === "detail"
+          x: column.inset
+          spacing: Style.space(6)
+          Repeater {
+            model: ["15m", "1h", "24h"]
+            delegate: Rectangle {
+              required property string modelData
+              readonly property bool on: root.range === modelData
+              width: Style.space(64); height: Style.space(30)
+              radius: height / 2
+              color: rangeMouse.containsMouse && !on ? Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.06) : "transparent"
+              border.width: 1
+              border.color: on ? root.foreground : Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.25)
+              Behavior on color { ColorAnimation { duration: Style.duration(90) } }
+              Behavior on border.color { ColorAnimation { duration: Style.duration(140); easing.type: Easing.OutCubic } }
+              Text {
+                anchors.centerIn: parent
+                textFormat: Text.PlainText
+                text: strings.t("range." + modelData)
+                color: parent.on ? root.foreground : root.dim
+                font.family: root.fontFamily
+                font.pixelSize: Style.font.bodySmall
+              }
+              MouseArea { id: rangeMouse; anchors.fill: parent; hoverEnabled: true; onClicked: root.range = modelData }
+            }
+          }
+        }
+
+        LatencyChart {
+          id: detailChart
+          visible: root.view === "detail"
+          x: column.inset
+          width: parent.width - 2 * column.inset
+          height: Style.space(96)
+          readonly property var s: { root.histTick; root.range; return Model.histSeries(root.hist, root.detailUuid, root.range, root.nowMs) }
+          series: s
+          ink: root.foreground
+          fontFamily: root.fontFamily
+          msUnit: "ms"
+          emptyText: strings.t("chart.collecting")
+          lostText: strings.t("chart.lost")
+          restartText: strings.t("chart.restart")
+          timeLabels: [root.clockLabel(s.startMs), root.clockLabel(s.startMs + (root.nowMs - s.startMs) / 2), strings.t("chart.now")]
+        }
+
+        Row {
+          visible: root.view === "detail"
+          x: column.inset
+          width: parent.width - 2 * column.inset
+          spacing: Style.space(8)
+          Repeater {
+            model: [
+              { key: "stat.lost", value: Commons.I18n.formatNumber(detailChart.s.lostPct, 1) + " %" },
+              { key: "stat.restarts", value: Commons.I18n.formatNumber(detailChart.s.restarts, 0) }
+            ]
+            delegate: Rectangle {
+              required property var modelData
+              width: (parent.width - Style.space(8)) / 2
+              height: Style.space(52)
+              radius: Style.cornerRadius
+              color: "transparent"
+              border.width: 1
+              border.color: Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.18)
+              Column {
+                anchors.centerIn: parent
+                spacing: Style.space(3)
+                Text {
+                  anchors.horizontalCenter: parent.horizontalCenter
+                  textFormat: Text.PlainText
+                  text: modelData.value
+                  color: root.foreground
+                  font.family: root.fontFamily
+                  font.pixelSize: Style.font.title
+                  font.bold: true
+                }
+                Text {
+                  anchors.horizontalCenter: parent.horizontalCenter
+                  textFormat: Text.PlainText
+                  text: strings.t(modelData.key).arg(strings.t("range." + root.range))
+                  color: root.dim
+                  font.family: root.fontFamily
+                  font.pixelSize: Style.font.bodySmall
+                }
+              }
+            }
+          }
+        }
+
+        Text {
+          visible: root.view === "detail" && heroRow.fault
+          x: column.inset
+          width: parent.width - 2 * column.inset
+          wrapMode: Text.WordWrap
+          textFormat: Text.PlainText
+          text: strings.t("detail.faultBody")
+          color: root.foreground
+          font.family: root.fontFamily
+          font.pixelSize: Style.font.bodySmall
+        }
+
+        ConduitButton {
+          visible: root.view === "detail" && heroRow.led !== "down"
+          x: column.inset
+          width: parent.width - 2 * column.inset
+          text: heroRow.fault ? strings.t("detail.reconnectNow") : strings.t("detail.reconnect")
+          primary: heroRow.fault
+          foreground: root.foreground
+          fontFamily: root.fontFamily
+          enabled: root.busyUuid === "" && heroRow.led !== "connecting"
+          onClicked: root.runAction(root.detailUuid, "reconnect", false, "")
         }
 
         // ================= add view =================
