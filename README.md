@@ -1,5 +1,7 @@
 # Conduit
 
+> **Plugin id changed.** The id is now `io.github.andriar.conduit-vpn` (it was `conduit.vpn`). If you installed an earlier version, remove the old entry from the bar (`omarchy plugin remove conduit.vpn`), install again, and `omarchy bar put io.github.andriar.conduit-vpn`. Your settings under the old id do not carry over.
+
 **A VPN manager for the [Omarchy](https://omarchy.org) bar.** See every VPN NetworkManager knows about, switch them on and off, import and delete profiles, keep logins saved, and let the ones you choose connect by themselves.
 
 Works with **OpenVPN** (`.ovpn`) and **WireGuard** (`.conf`) through NetworkManager. No daemon, no extra service: it is a bar widget plus a popup, and it talks to `nmcli`.
@@ -64,14 +66,14 @@ omarchy plugin add https://github.com/andriar/omarchy-conduit-vpn.git --enable
 The widget lands on the right side of the bar. Move it wherever you like:
 
 ```bash
-omarchy bar move conduit.vpn --after omarchy.network
+omarchy bar move io.github.andriar.conduit-vpn --after omarchy.network
 ```
 
 Update and remove:
 
 ```bash
-omarchy plugin update conduit.vpn
-omarchy plugin remove conduit.vpn
+omarchy plugin update io.github.andriar.conduit-vpn
+omarchy plugin remove io.github.andriar.conduit-vpn
 ```
 
 Your VPN profiles live in NetworkManager and are not touched when you remove the widget. Auto-connect choices are kept in `~/.local/state/omarchy-conduit/autoconnect` (delete that folder to forget them).
@@ -79,8 +81,8 @@ Your VPN profiles live in NetworkManager and are not touched when you remove the
 ### Manual install
 
 ```bash
-git clone https://github.com/andriar/omarchy-conduit-vpn.git ~/.config/omarchy/plugins/conduit.vpn
-omarchy plugin enable conduit.vpn
+git clone https://github.com/andriar/omarchy-conduit-vpn.git ~/.config/omarchy/plugins/io.github.andriar.conduit-vpn
+omarchy plugin enable io.github.andriar.conduit-vpn
 ```
 
 ## Using it
@@ -90,7 +92,7 @@ omarchy plugin enable conduit.vpn
 3. In the settings, fill in the username and password and press **Save & Connect**.
 4. Click a VPN's row for its latency chart and a **Reconnect** button. The gear opens its settings, the key icon connects with a one-time password, the switch connects or disconnects.
 
-Open the popup from a keybinding: `omarchy-shell conduit.vpn toggle`.
+Open the popup from a keybinding: `omarchy-shell io.github.andriar.conduit-vpn toggle`.
 
 ## Security and privacy
 

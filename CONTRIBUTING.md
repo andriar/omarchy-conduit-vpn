@@ -17,9 +17,9 @@ Thanks for helping. A few ground rules keep this small project tidy.
 Clone the repo straight into the plugin folder. Omarchy reloads plugin code when you save a file.
 
 ```bash
-git clone https://github.com/<you>/omarchy-conduit-vpn.git ~/.config/omarchy/plugins/conduit.vpn
-omarchy plugin enable conduit.vpn
-omarchy plugin validate ~/.config/omarchy/plugins/conduit.vpn
+git clone https://github.com/<you>/omarchy-conduit-vpn.git ~/.config/omarchy/plugins/io.github.andriar.conduit-vpn
+omarchy plugin enable io.github.andriar.conduit-vpn
+omarchy plugin validate ~/.config/omarchy/plugins/io.github.andriar.conduit-vpn
 ```
 
 If a change does not show up, run `omarchy-shell shell rescanPlugins`, or `omarchy restart shell`.
