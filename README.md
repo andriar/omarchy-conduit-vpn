@@ -11,11 +11,17 @@ Works with **OpenVPN** (`.ovpn`) and **WireGuard** (`.conf`) through NetworkMana
 <table>
   <tr>
     <td align="center"><img src="docs/list.png" alt="The VPN list: one connected VPN with its address and time online, two disconnected" width="300"></td>
-    <td align="center"><img src="docs/settings.png" alt="A VPN's settings: name, username, saved password, split tunnel, DNS, auto-connect, and delete" width="300"></td>
-    <td align="center"><img src="docs/add.png" alt="Importing a .ovpn or .conf file" width="300"></td>
+    <td align="center"><img src="docs/detail.png" alt="A VPN's detail view: latency in dots, range control, latency chart with a lost stretch, loss and restart counts, Reconnect" width="300"></td>
   </tr>
   <tr>
     <td align="center">The list</td>
+    <td align="center">Detail: latency and history</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/settings.png" alt="A VPN's settings: name, username, password, split tunnel, DNS, auto-connect, and delete" width="300"></td>
+    <td align="center"><img src="docs/add.png" alt="Importing a .ovpn or .conf file" width="300"></td>
+  </tr>
+  <tr>
     <td align="center">A VPN's settings</td>
     <td align="center">Importing a profile</td>
   </tr>

@@ -779,7 +779,7 @@ Panel {
     bar: root.bar
     open: root.opened
     focusTarget: panel.loadedContent
-    contentWidth: panel.fittedContentWidth(Style.space(384))
+    contentWidth: panel.fittedContentWidth(Style.space(416))
     contentHeight: panel.fittedContentHeight(panel.loadedContentHeight, Style.space(560))
 
     content: PanelKeyCatcher {
@@ -985,7 +985,7 @@ Panel {
                 Spark {
                   id: rowSpark
                   anchors.verticalCenter: parent.verticalCenter
-                  // Only once there is a line worth drawing (4 answered probes); it never squeezes the subtitle.
+                  // Only once there is a line worth drawing (4 answered probes). The popup is wide enough (416) for the subtitle to fit beside it.
                   visible: row.isUp && points.filter(function(p) { return !p.none && !p.lost }).length >= 4
                   ink: root.foreground
                   property var series: { root.histTick; return row.isUp ? Model.histSeries(root.hist, row.modelData.uuid, "15m", root.nowMs) : null }
