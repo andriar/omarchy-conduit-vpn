@@ -22,7 +22,7 @@ Item {
   Accessible.role: Accessible.StaticText
   Accessible.name: root.text
 
-  DotMatrix {
+  ConduitDotMatrix {
     id: matrix
     pattern: root.rows
     pitch: root.pitch

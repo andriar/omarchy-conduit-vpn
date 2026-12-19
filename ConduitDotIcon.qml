@@ -12,7 +12,7 @@ Item {
   implicitWidth: matrix.implicitWidth
   implicitHeight: matrix.implicitHeight
 
-  DotMatrix {
+  ConduitDotMatrix {
     id: matrix
     pattern: Glyphs.ICONS[root.name] || Glyphs.ICONS["dot-ok"]
     pitch: root.pitch

@@ -914,7 +914,7 @@ Panel {
               Behavior on color { ColorAnimation { duration: Style.duration(rowMouse.pressed ? 80 : 90) } }
               Behavior on scale { NumberAnimation { duration: Style.duration(rowMouse.pressed ? 80 : 120); easing.type: Easing.OutCubic } }
 
-              StatusLED {
+              ConduitStatusLED {
                 id: rowLed
                 anchors.left: parent.left
                 anchors.leftMargin: column.inset
@@ -1061,7 +1061,7 @@ Panel {
           readonly property string led: root.ledState(vpn)
           readonly property bool fault: led === "fault"
 
-          DotNumeral {
+          ConduitDotNumeral {
             id: heroNum
             anchors.left: parent.left
             anchors.leftMargin: column.inset
@@ -1083,7 +1083,7 @@ Panel {
 
             Row {
               spacing: Style.space(8)
-              StatusLED {
+              ConduitStatusLED {
                 anchors.verticalCenter: parent.verticalCenter
                 state_: heroRow.led
                 ambient: root.opened && root.view === "detail"
@@ -1265,6 +1265,7 @@ Panel {
           }
 
           TextField {
+            accent: root.foreground
             id: importField
             width: parent.width
             enabled: !root.importing
@@ -1370,6 +1371,7 @@ Panel {
           }
 
           TextField {
+            accent: root.foreground
             id: otpField
             width: parent.width
             password: true
@@ -1462,6 +1464,7 @@ Panel {
           }
 
           TextField {
+            accent: root.foreground
             id: nameField
             width: parent.width
             enabled: !root.configLoading && !root.configSaving
@@ -1490,6 +1493,7 @@ Panel {
           }
 
           TextField {
+            accent: root.foreground
             id: userField
             width: parent.width
             enabled: !root.configLoading && !root.configSaving
@@ -1518,6 +1522,7 @@ Panel {
           }
 
           TextField {
+            accent: root.foreground
             id: passField
             width: parent.width
             password: true

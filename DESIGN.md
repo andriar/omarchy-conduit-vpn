@@ -44,14 +44,14 @@ Shared kit (`Conduit*.qml`, pinned by `ui.lock`, see "Sharing the kit"):
 | `ConduitButton` | Actions. `primary` = the one filled button, default = outlined, `danger` = outlined in the urgent colour. |
 | `ConduitToggleRow` | A setting: title, one dim line, a switch. |
 
-Dot components (plugin-local, not yet part of the pinned kit):
+Dot components (part of the pinned kit from version 3; `Glyphs.js` is still copied by hand):
 
 | Component | Use it for |
 |---|---|
-| `DotMatrix` | A grid of dots that morphs between patterns. The base of the two below. |
-| `DotNumeral` | A number in 5 x 7 dots with fixed slots, right aligned. |
-| `DotIcon` | An 11 x 11 icon by name. |
-| `StatusLED` | `up`, `connecting`, `down`, `fault`. Breathes only while `ambient` is true. |
+| `ConduitDotMatrix` | A grid of dots that morphs between patterns. The base of the two below. |
+| `ConduitDotNumeral` | A number in 5 x 7 dots with fixed slots, right aligned. |
+| `ConduitDotIcon` | An 11 x 11 icon by name. |
+| `ConduitStatusLED` | `up`, `connecting`, `down`, `fault`. Breathes only while `ambient` is true. |
 | `LatencyChart` | The line chart: 40 px y-label gutter, dotted grid and fill, lost band, restart marks, hover tooltip, scroll and glide on new data. |
 | `Spark` | 40 x 24 latency line for a list row. |
 
@@ -93,7 +93,7 @@ Chart and numeral expose their value as accessible text. Every control reaches b
 
 ## Migration status
 
-Done in both plugins: monochrome rows (60 px, no accent tint or bar) with a status light, the restyled kit (`ConduitSwitch`, `ConduitButton`, kit version 2), no red text (errors are bold ink), and the bar icon without the accent colour. The VPN plugin also has the detail view and chart. Still to do: text fields and the settings layout (spacing only), the optional `appearance: theme | nothing` setting, and moving the dot components into the pinned kit.
+Done in both plugins: monochrome rows (60 px, no accent tint or bar) with a status light, the restyled kit (`ConduitSwitch`, `ConduitButton`, kit version 2), no red text (errors are bold ink), and the bar icon without the accent colour. The VPN plugin also has the detail view and chart. Still to do: text fields and the settings layout (spacing only), the optional `appearance: theme | nothing` setting,.
 
 ## Copy
 
