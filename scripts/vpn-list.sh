@@ -5,7 +5,7 @@
 #   UUID:STATE ... (active connections)
 #   NET:<n>               how many non-VPN connections are up (is there a network at all)
 #   INFO:<uuid>:<ip>:<ts> address and activation time of each connected VPN
-#   HEALTH:<uuid>:<ok|bad|unknown>  does the tunnel really carry traffic (see health())
+#   HEALTH:<uuid>:<ok|bad|unknown>:<ms>  does the tunnel really carry traffic, and how fast (see health())
 #
 # NetworkManager keeps calling an OpenVPN connection "activated" while OpenVPN restarts itself
 # after a ping timeout; if that restart goes wrong the VPN looks connected but nothing passes.
@@ -14,9 +14,9 @@
 # server's own tunnel address) in the same /16 as our tunnel address. If the profile gives no such
 # address the answer is "unknown" and nothing is ever restarted because of it.
 health() {
-  local u=$1 ip gw cands t found=0
+  local u=$1 ip gw cands t found=0 out rtt
   ip=$(nmcli -g IP4.ADDRESS connection show uuid "$u" 2>/dev/null | head -1 | cut -d/ -f1)
-  [ -n "$ip" ] || { echo unknown; return; }
+  [ -n "$ip" ] || { echo "unknown:"; return; }
   gw=$(nmcli -g IP4.GATEWAY connection show uuid "$u" 2>/dev/null | head -1)
   cands=$(nmcli -g IP4.ROUTE connection show uuid "$u" 2>/dev/null | tr '|' '\n' \
     | sed -n -E 's/^ *dst = ([0-9.]+)\/32, nh = ([0-9.]+).*/\1 \2/p' \
@@ -24,9 +24,12 @@ health() {
   [ -n "$gw" ] && [ "$gw" != "--" ] && cands="$gw $cands"
   for t in $cands; do
     found=1
-    if ping -c1 -W1 "$t" >/dev/null 2>&1; then echo ok; return; fi
+    if out=$(ping -c1 -W1 "$t" 2>/dev/null); then
+      rtt=$(sed -n -E 's/.*time[=<]([0-9.]+) ?ms.*/\1/p' <<<"$out" | head -1)
+      echo "ok:$rtt"; return
+    fi
   done
-  [ "$found" = 1 ] && echo bad || echo unknown
+  [ "$found" = 1 ] && echo "bad:" || echo "unknown:"
 }
 nmcli -t -f UUID,NAME,TYPE connection show | grep -E ':(vpn|wireguard)$'
 echo '---'

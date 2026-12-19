@@ -72,5 +72,18 @@
   "cfg.delete": "Delete",
   "cfg.deleteConfirm": "Sure? Click again",
   "cfg.loadFailed": "Could not read the settings of %1. Nothing was changed.",
-  "save.passwordInvalid": "This password cannot be saved: NetworkManager cannot store a comma, a line break, or a space at the start or end. Change the password or connect with the key icon."
+  "save.passwordInvalid": "This password cannot be saved: NetworkManager cannot store a comma, a line break, or a space at the start or end. Change the password or connect with the key icon.",
+  "detail.fault": "No traffic",
+  "detail.faultBody": "The tunnel is up but nothing passes. Reconnecting automatically...",
+  "detail.reconnect": "Reconnect",
+  "detail.reconnectNow": "Reconnect now",
+  "range.15m": "15 min",
+  "range.1h": "1 h",
+  "range.24h": "24 h",
+  "stat.lost": "Lost · %1",
+  "stat.restarts": "Restarts · %1",
+  "chart.collecting": "Collecting data...",
+  "chart.lost": "no answer",
+  "chart.restart": "restart",
+  "chart.now": "now"
 }

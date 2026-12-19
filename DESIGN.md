@@ -1,60 +1,99 @@
-# Conduit design language
+# Conduit design language: Conduit Dot
 
 Conduit is a small family of Omarchy bar widgets (VPN today, SSH tunnels next). This page is what makes them look and behave like one thing. Follow it in every Conduit plugin.
 
+**Conduit Dot** is the foundation: the **dot is the signature**, and **precision is kept where a value is read**. Numerals, icons, the status light and the texture of the chart are made of dots. The chart line, the axes and all running text are exact vector shapes and normal type. The full design system (tokens, components, mock-ups, 100 dot icons, motion) lives in the design files; this page is the part that has to hold in code.
+
 ## Principles
 
-1. **Quiet.** Short labels. At most one line of help under a control, never a paragraph.
-2. **Theme-native.** Colors, fonts and radii come from Omarchy only. Never write a hex color.
-3. **One main action per view.** It is the only filled button.
-4. **Destructive actions live apart** from everyday ones, behind a divider and a two-step confirm.
-5. **Say what went wrong and what to do**, not just "failed".
+1. **Dots mark, precision reads.** Use dots for the big number, icons, the status light and chart texture. Never set body text, labels or the chart line in dots.
+2. **Theme-native.** Colours, fonts and radii come from Omarchy only. Never write a hex colour. The look is black, white and one red, mapped to the active theme (below).
+3. **One red.** The urgent colour appears on exactly three things: the fault light, the lost band and restart marks in the chart, and the single dot of the fault banner. Nowhere else.
+4. **One filled element per view.** It is the primary button. A selected range or a chosen option is outlined, never filled. Switches may fill.
+5. **Quiet.** Short labels, sentence case (short labels of three words or fewer may be UPPERCASE). At most one line of help under a control.
+6. **Two kinds of motion.** Dots are *stepped* (a display refreshing, whole ticks of 120 ms, never eased). UI geometry uses short ease-out transitions. Nothing runs while the popup is closed.
+7. **Say what went wrong and what to do**, not just "failed". Destructive actions live apart, behind a divider and a two-step confirm.
 
 ## Theme: tokens only
 
-| Need | Use |
-|---|---|
-| Text | `bar.foreground` (fallback `Commons.Color.foreground`) |
-| Dim text | `Qt.darker(foreground, 1.55)` |
-| Accent (active, primary) | `Commons.Color.accent` |
-| Errors, danger | `bar.urgent` (fallback `Commons.Color.urgent`) |
-| Corners, spacing, type sizes | `Style.cornerRadius`, `Style.space(n)`, `Style.font.*` |
+| Role | Omarchy token | Use |
+|---|---|---|
+| `ground` | `Commons.Color.background` | Panel background |
+| `ink` | `bar.foreground` (fallback `Commons.Color.foreground`) | Text, line, lit dots |
+| `dim` | `Qt.darker(foreground, 1.55)` | Secondary text, axes |
+| `dot-off` | `foreground` at 16 % | Unlit dots, grid rules |
+| `signal` | `bar.urgent` (fallback `Commons.Color.urgent`) | The three red uses above |
+| radii, spacing, type | `Style.cornerRadius`, `Style.space(n)`, `Style.font.*` | All sizes |
 
-Because nothing is hard-coded, every Conduit plugin follows whatever Omarchy theme is active.
+The accent colour is no longer used for state. Connected is shown by the status light and the numeral, not by a coloured row.
 
-## Shared components (UI kit)
+## Dots
 
-The kit is the `Conduit*.qml` files next to `Panel.qml`. The source of truth is [`omarchy-conduit-vpn`](https://github.com/andriar/omarchy-conduit-vpn); other plugins carry a verified copy (see "Sharing the kit").
+- Pitch 6 px for chart texture, 8 px for the hero numeral, 2 px per icon dot (22 px icon). Never scale to a non-multiple: dots blur.
+- Numerals are our own 5 x 7 bitmaps (`Glyphs.js`). Nothing's Ndot font is proprietary and is **not** used or imitated pixel for pixel.
+- Icons are 11 x 11 (`Glyphs.js`, 100 icons in six groups). Lit dots use `ink`; secondary icons use `dim`. Never `signal`, except `fault`, `warning` and `shield-alert` while they stand for a live fault.
+- A change of numeral or icon **morphs dot by dot** (see Motion).
+
+## Components
+
+Shared kit (`Conduit*.qml`, pinned by `ui.lock`, see "Sharing the kit"):
 
 | Component | Use it for |
 |---|---|
-| `ConduitSwitch` | On/off. ON fills the track with the accent, so state is readable at a glance. `checked`, `busy`, `toggled()`. |
-| `ConduitButton` | Actions. `primary` = filled accent (one per view), default = outlined, `danger` = outlined in the urgent color. |
-| `ConduitToggleRow` | A setting: title, one dim line of explanation, a switch. |
+| `ConduitSwitch` | On/off. `checked`, `busy`, `toggled()`. |
+| `ConduitButton` | Actions. `primary` = the one filled button, default = outlined, `danger` = outlined in the urgent colour. |
+| `ConduitToggleRow` | A setting: title, one dim line, a switch. |
 
-## Patterns
+Dot components (part of the pinned kit from version 3; `Glyphs.js` is still copied by hand):
 
-**Popup views.** A popup has a *list* view and drill-down views (*settings*, *add*, and any one-off prompt). Drill-down views start with a back arrow and the item's name. Esc goes back.
+| Component | Use it for |
+|---|---|
+| `ConduitDotMatrix` | A grid of dots that morphs between patterns. The base of the two below. |
+| `ConduitDotNumeral` | A number in 5 x 7 dots with fixed slots, right aligned. |
+| `ConduitDotIcon` | An 11 x 11 icon by name. |
+| `ConduitStatusLED` | `up`, `connecting`, `down`, `fault`. Breathes only while `ambient` is true. |
+| `LatencyChart` | The line chart: 40 px y-label gutter, dotted grid and fill, lost band, restart marks, hover tooltip, scroll and glide on new data. |
+| `Spark` | 40 x 24 latency line for a list row. |
 
-**List row** (52 px): name on the first line (bold when active), a dim subtitle on the second, controls on the right. Order of controls: extras (key, ...), gear, switch.
+Data for the charts comes from `Model.hist*` (pure functions, unit-tested): one probe per refresh, 1-minute buckets for 24 h, raw samples for 15 min, saved to `~/.local/state/omarchy-conduit/history/<uuid>.tsv`.
 
-- Subtitle for an active item: `Connected · <address> · <time online>`. Otherwise `<kind> · <state>`.
-- An active row has a 3 px accent bar on its left edge and a faint accent tint.
-- Items that share a name are told apart by the start of their id.
+## Views
 
-**Settings view.** Fields first, then switches, then the buttons: the primary (`Save & Connect`) and one secondary (`Save`). Below a thin divider: "Delete this …" with a `danger` button that asks "Sure? Click again".
+**Popup.** 384 px wide (content width 380 at default scale), at most 552 px high. Views: *list*, *detail*, and the drill-downs *settings*, *add*, *code*. A drill-down starts with a back arrow and the item's name. Esc goes back one level.
 
-**Status and errors.** One line at the top of the list, in the urgent color for errors. Notifications repeat important failures.
+**List row** (52 px): name (bold when connected), dim subtitle, then controls: sparkline (connected only), extras (key), gear, switch. Tapping the row opens its **detail**. Only the switch toggles (Enter on a keyboard-selected row still toggles).
 
-**Empty state.** One sentence that points at the `+` button.
+**Detail** (about 480 px): back, name, gear; hero numeral (latest ms) with status light and state; range control (15 min | 1 h | 24 h, selected outlined); chart; two stat cells (lost %, restarts, both follow the selected range); one button, `Reconnect`, filled and named `Reconnect now` on a fault. A fault shows one line: the tunnel is up but nothing passes, and that Conduit reconnects automatically.
 
-**Bar icon.** One glyph. Full accent when something is active, 70 % opacity when idle, 50 % while busy. Tooltip starts with `Conduit · `.
+**Chart rules.** Scale 0 to 1.5 x p95, rounded up to 10 ms. Lost samples break the line and draw a red dot band (at least 14 px wide). A restart is a dotted red rule with a dot on top. No data: "Collecting data..." and no line. A gap with no measurement is not a fault.
+
+**Settings view.** Fields first, then switches, then the primary (`Save & Connect`) and one secondary (`Save`). Below a thin divider: "Delete this ..." with a `danger` button that asks "Sure? Click again".
+
+**Status and errors.** One line at the top of the list, in the urgent colour for errors. Notifications repeat important failures.
+
+**Bar icon.** One glyph, static always (a fault is shown by shape, never by animation, so an idle bar costs nothing). Full opacity when active, 70 % idle, 50 % busy. Tooltip starts with `Conduit · `.
 
 | Plugin | Glyph |
 |---|---|
-| VPN | `` (shield) |
-| Tunnel | `` (arrows) |
-| Shared actions | add ``, back ``, settings ``, key `` |
+| VPN | shield |
+| Tunnel | arrows |
+
+## Motion
+
+- Durations always go through `Style.duration(ms)` (0 when the user turned animations off). Ease-out only, no bounce, nothing over 300 ms, exits shorter than entrances (about 180 in, 120 out). Scale starts at 0.95 to 0.97, never 0.
+- **Dot morph.** Only dots whose state differs change. Each shrinks to 0.4 for one tick (60 ms), then lights or goes dark in its new state. Columns start left to right 40 ms apart, 280 ms at most in total. A new value restarts from what is on screen, so fast values never queue. No crossfade for numerals or icons.
+- **Chart.** New data scrolls the line left by the slots added, and slots that kept their place glide to the new value and the new scale: 280 ms ease-out.
+- **Ambient light**, only while the popup is open: the connected light breathes in four steps of 700 ms; connecting turns one eighth per 125 ms; a fault steps out and back. No glow on a fault.
+- **States.** Row hover 90 ms, press 80 ms in and 120 ms out. Buttons scale to 0.97 on press. Focus ring is instant.
+- **Reduce Motion** (`omarchy toggle animations`): every animation becomes an instant change and nothing breathes.
+
+## Accessibility
+
+Chart and numeral expose their value as accessible text. Every control reaches by keyboard, with a visible focus ring. Never carry meaning by colour alone: a fault has a different light shape, a text label and a banner.
+
+## Migration status
+
+Done in both plugins: monochrome rows (60 px, no accent tint or bar) with a status light, the restyled kit (`ConduitSwitch`, `ConduitButton`, kit version 2), no red text (errors are bold ink), and the bar icon without the accent colour. The VPN plugin also has the detail view and chart. Still to do: text fields and the settings layout (spacing only), the optional `appearance: theme | nothing` setting,.
 
 ## Copy
 

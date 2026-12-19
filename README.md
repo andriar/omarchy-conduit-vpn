@@ -32,6 +32,7 @@ The screenshots use made-up data.
 - **Save & Connect** in one click, reconnecting if the VPN is already up.
 - **One-time password / OTP** from the popup (the key icon), never saved.
 - **Auto-connect and auto-reconnect**, plus a **notification when a VPN drops**. For VPNs with auto-connect on it also catches the *"connected but nothing works"* case: OpenVPN can restart itself after a ping timeout while NetworkManager keeps saying "connected". The widget pings an address inside the tunnel on every refresh and, after three failures in a row (about 10 s, not counted in the first 30 s after connecting), restarts the VPN for you. If the profile exposes no address to probe, nothing is ever restarted because of it. A VPN you switch off **with this widget** stays off until you start it again or restart the shell (one you disconnect from `nmcli` or another tool is reconnected within about 30 seconds). A rejected login is never retried; other failures are retried every 30 seconds, five times at most, with notifications only for the last one.
+- **Latency chart** per VPN (click a row): a dot-matrix readout of the current ping and a 15 min / 1 h / 24 h line chart with lost probes and restarts marked. The history is kept in `~/.local/state/omarchy-conduit/history/` (numbers and an id only, 24 h at most) and nothing leaves your machine. New data scrolls the chart and numbers and icons change dot by dot; with animations off everything changes instantly. Needs a probe address inside the tunnel (the same one the watchdog uses).
 - **Delete** a VPN with a two-step confirmation.
 - Failures say why (for example "login rejected by the server") instead of a bare error.
 - Everything is addressed by **UUID**, so profiles with the same name do not get mixed up.
@@ -81,7 +82,7 @@ omarchy plugin enable conduit.vpn
 1. Click the shield icon in the bar to open the list.
 2. **+** imports a profile. **Choose file...** closes the popup for a moment (the file dialog takes focus), imports the file straight away and reopens on the new VPN's settings.
 3. In the settings, fill in the username and password and press **Save & Connect**.
-4. The gear opens a VPN's settings, the key icon connects with a one-time password, the switch connects or disconnects.
+4. Click a VPN's row for its latency chart and a **Reconnect** button. The gear opens its settings, the key icon connects with a one-time password, the switch connects or disconnects.
 
 Open the popup from a keybinding: `omarchy-shell conduit.vpn toggle`.
 
