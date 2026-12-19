@@ -2,15 +2,15 @@ import QtQuick
 import qs.Commons
 import qs.Commons as Commons
 
-// On/off switch whose ON state is unmistakable: the whole track takes the
-// theme accent, and the knob flips to the background colour.
+// On/off switch of the Conduit Dot design. OFF is an outlined track (the ring goes from dim to full
+// ink on hover); ON fills the track with ink and the knob takes the background colour. The knob
+// stretches while pressed and slides in 140 ms. While busy the knob blinks in two steps.
 Item {
   id: root
 
   property bool checked: false
   property bool busy: false
   property color foreground: Commons.Color.foreground
-  property color accent: Commons.Color.accent
 
   signal toggled()
 
@@ -21,30 +21,41 @@ Item {
     id: track
     anchors.fill: parent
     radius: height / 2
-    color: root.checked
-      ? root.accent
-      : Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.16)
+    color: root.checked ? root.foreground : "transparent"
     border.width: 1
     border.color: root.checked
-      ? root.accent
-      : Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, mouse.containsMouse ? 0.6 : 0.32)
+      ? root.foreground
+      : Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, mouse.containsMouse ? 1 : 0.45)
 
     Behavior on color { ColorAnimation { duration: Style.duration(120) } }
+    Behavior on border.color { ColorAnimation { duration: Style.duration(90) } }
 
     Rectangle {
       id: knob
-      width: track.height - Style.space(8)
-      height: width
-      radius: width / 2
+      height: track.height - Style.space(8)
+      width: mouse.pressed ? Math.round(height * 1.35) : height
+      radius: height / 2
       anchors.verticalCenter: parent.verticalCenter
       x: root.checked ? track.width - width - Style.space(4) : Style.space(4)
       color: root.checked ? Commons.Color.background : root.foreground
-      opacity: root.busy ? 0.45 : 1
+      scale: (!root.checked && mouse.containsMouse) ? 1.1 : 1
+      opacity: root.busy ? (blink.on ? 0.3 : 1) : 1
 
-      Behavior on x {
-        NumberAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic }
-      }
+      Behavior on x { NumberAnimation { duration: Style.duration(140); easing.type: Easing.OutCubic } }
+      Behavior on width { NumberAnimation { duration: Style.duration(80); easing.type: Easing.OutCubic } }
+      Behavior on scale { NumberAnimation { duration: Style.duration(90); easing.type: Easing.OutCubic } }
     }
+  }
+
+  // Busy blink: two steps, only while busy (no timer otherwise).
+  Timer {
+    id: blink
+    property bool on: false
+    interval: 250
+    repeat: true
+    running: root.busy && Style.duration(1) > 0
+    onTriggered: on = !on
+    onRunningChanged: if (!running) on = false
   }
 
   MouseArea {

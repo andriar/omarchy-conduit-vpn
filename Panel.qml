@@ -759,7 +759,7 @@ Panel {
     bar: root.bar
     text: ""
     active: root.anyUp
-    activeColor: Commons.Color.accent
+    activeColor: root.foreground
     opacity: root.busyUuid !== "" || root.anyConnecting ? 0.5 : (root.anyUp ? 1.0 : 0.7)
     tooltipText: root.anyUp
       ? strings.t("bar.up").arg(root.upNames.join(", "))
@@ -779,7 +779,7 @@ Panel {
     bar: root.bar
     open: root.opened
     focusTarget: panel.loadedContent
-    contentWidth: panel.fittedContentWidth(Style.space(380))
+    contentWidth: panel.fittedContentWidth(Style.space(384))
     contentHeight: panel.fittedContentHeight(panel.loadedContentHeight, Style.space(560))
 
     content: PanelKeyCatcher {
@@ -867,7 +867,8 @@ Panel {
           leftPadding: column.inset
           rightPadding: column.inset
           wrapMode: Text.WordWrap
-          color: root.statusError ? root.urgent : root.foreground
+          color: root.foreground
+          font.bold: root.statusError
           font.family: root.fontFamily
           font.pixelSize: Style.font.bodySmall
           text: root.statusText
@@ -903,23 +904,26 @@ Panel {
               readonly property bool isBusy: root.busyUuid === modelData.uuid || modelData.state === "connecting"
 
               width: parent.width
-              height: Style.space(52)
+              height: Style.space(60)
               radius: Style.cornerRadius
-              color: row.isUp
-                ? Qt.rgba(Commons.Color.accent.r, Commons.Color.accent.g, Commons.Color.accent.b, 0.12)
-                : ((rowMouse.containsMouse || (root.cursorActive && root.cursorIndex === row.index))
-                    ? Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.07)
-                    : Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0))
-              Behavior on color { ColorAnimation { duration: Style.duration(120) } }
+              // Monochrome: the status light says connected, the row only reacts to the pointer
+              // (hover 6 %, press 12 %, a small squeeze while pressed).
+              color: Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b,
+                rowMouse.pressed ? 0.12 : ((rowMouse.containsMouse || (root.cursorActive && root.cursorIndex === row.index)) ? 0.06 : 0))
+              scale: rowMouse.pressed ? 0.985 : 1
+              Behavior on color { ColorAnimation { duration: Style.duration(rowMouse.pressed ? 80 : 90) } }
+              Behavior on scale { NumberAnimation { duration: Style.duration(rowMouse.pressed ? 80 : 120); easing.type: Easing.OutCubic } }
 
-              // Connected rows carry an accent bar on the left edge.
-              Rectangle {
-                opacity: row.isUp ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: Style.duration(150); easing.type: Easing.OutCubic } }
-                width: Style.space(3)
-                height: parent.height
-                radius: width / 2
-                color: Commons.Color.accent
+              StatusLED {
+                id: rowLed
+                anchors.left: parent.left
+                anchors.leftMargin: column.inset
+                anchors.verticalCenter: parent.verticalCenter
+                size: Style.space(14)
+                ink: root.foreground
+                signal: root.urgent
+                state_: root.ledState(row.modelData)
+                ambient: root.opened && root.view === "list"
               }
 
               MouseArea {
@@ -930,8 +934,8 @@ Panel {
               }
 
               Column {
-                anchors.left: parent.left
-                anchors.leftMargin: column.inset
+                anchors.left: rowLed.right
+                anchors.leftMargin: Style.space(10)
                 anchors.right: controls.left
                 anchors.rightMargin: Style.space(8)
                 anchors.verticalCenter: parent.verticalCenter
@@ -954,7 +958,7 @@ Panel {
                   elide: Text.ElideRight
                   // Connected: address and time online. Otherwise the VPN type and state.
                   text: root.subtitleOf(row.modelData)
-                  color: row.isUp ? Commons.Color.accent : root.dim
+                  color: root.dim
                   Behavior on color { ColorAnimation { duration: Style.duration(120) } }
                   font.family: root.fontFamily
                   font.pixelSize: Style.font.bodySmall
@@ -1305,7 +1309,8 @@ Panel {
           textFormat: Text.PlainText
           width: parent.width
           wrapMode: Text.WordWrap
-          color: root.statusError ? root.urgent : root.foreground
+          color: root.foreground
+          font.bold: root.statusError
           font.family: root.fontFamily
           font.pixelSize: Style.font.bodySmall
           text: root.statusText
@@ -1396,7 +1401,8 @@ Panel {
           textFormat: Text.PlainText
           width: parent.width
           wrapMode: Text.WordWrap
-          color: root.statusError ? root.urgent : root.foreground
+          color: root.foreground
+          font.bold: root.statusError
           font.family: root.fontFamily
           font.pixelSize: Style.font.bodySmall
           text: root.statusText

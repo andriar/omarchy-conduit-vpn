@@ -2,10 +2,11 @@ import QtQuick
 import qs.Commons
 import qs.Commons as Commons
 
-// Text button with three clear roles:
-//   primary   : filled with the theme accent (the one main action of a view)
+// Text button of the Conduit Dot design, in monochrome:
+//   primary   : filled with ink (the one main action of a view)
 //   (default) : outlined, secondary
-//   danger    : outlined in the urgent colour, for destructive actions
+//   danger    : outlined like the default; the two-step confirm carries the warning, not a colour
+// Hover and press use ink overlays (6 % / 12 %), press scales to 0.97.
 Rectangle {
   id: root
 
@@ -13,35 +14,35 @@ Rectangle {
   property bool primary: false
   property bool danger: false
   property color foreground: Commons.Color.foreground
-  property color accent: Commons.Color.accent
-  property color urgent: Commons.Color.urgent
   property string fontFamily: Style.font.family
 
   signal clicked()
 
-  readonly property color tone: danger ? urgent : accent
+  readonly property bool hot: mouse.containsMouse && enabled
+  readonly property bool down: mouse.pressed && enabled
 
   implicitHeight: Style.space(32)
   implicitWidth: label.implicitWidth + Style.space(28)
   radius: Style.cornerRadius
   opacity: enabled ? 1 : 0.45
+  scale: down ? 0.97 : 1
 
   color: primary
-    ? (mouse.pressed ? Qt.darker(accent, 1.2) : (mouse.containsMouse ? Qt.lighter(accent, 1.12) : accent))
-    : (mouse.containsMouse ? Qt.rgba(tone.r, tone.g, tone.b, 0.14) : "transparent")
+    ? Qt.rgba(foreground.r, foreground.g, foreground.b, down ? 0.76 : (hot ? 0.88 : 1))
+    : Qt.rgba(foreground.r, foreground.g, foreground.b, down ? 0.12 : (hot ? 0.06 : 0))
   border.width: primary ? 0 : 1
-  border.color: danger
-    ? urgent
-    : Qt.rgba(foreground.r, foreground.g, foreground.b, mouse.containsMouse ? 0.65 : 0.38)
+  border.color: Qt.rgba(foreground.r, foreground.g, foreground.b, (hot || down) ? 1 : 0.38)
 
-  Behavior on color { ColorAnimation { duration: Style.duration(120) } }
+  Behavior on color { ColorAnimation { duration: Style.duration(root.down ? 80 : 90) } }
+  Behavior on border.color { ColorAnimation { duration: Style.duration(90) } }
+  Behavior on scale { NumberAnimation { duration: Style.duration(root.down ? 80 : 120); easing.type: Easing.OutCubic } }
 
   Text {
     id: label
     anchors.centerIn: parent
     textFormat: Text.PlainText
     text: root.text
-    color: root.primary ? Commons.Color.background : (root.danger ? root.urgent : root.foreground)
+    color: root.primary ? Commons.Color.background : root.foreground
     font.family: root.fontFamily
     font.pixelSize: Style.font.body
     font.bold: root.primary

@@ -93,7 +93,7 @@ Chart and numeral expose their value as accessible text. Every control reaches b
 
 ## Migration status
 
-The dots, the chart and the detail view ship first, inside the existing panel. Rows, buttons, switch and settings still use the earlier look (accent colour, outlined buttons) until they are restyled in follow-up pull requests; the optional `appearance: theme | nothing` setting is not built yet.
+Done in both plugins: monochrome rows (60 px, no accent tint or bar) with a status light, the restyled kit (`ConduitSwitch`, `ConduitButton`, kit version 2), no red text (errors are bold ink), and the bar icon without the accent colour. The VPN plugin also has the detail view and chart. Still to do: text fields and the settings layout (spacing only), the optional `appearance: theme | nothing` setting, and moving the dot components into the pinned kit.
 
 ## Copy
 
