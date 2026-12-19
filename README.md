@@ -46,7 +46,7 @@ The screenshots use made-up data.
 
 ## Requirements
 
-- Omarchy with shell plugins (the `omarchy plugin` command).
+- Omarchy 4.0 or newer, with shell plugins (the `omarchy plugin` command). Tested only on Omarchy 4.0.0-alpha; older releases are untested.
 - NetworkManager (`nmcli`), which Omarchy ships.
 - `networkmanager-openvpn` for `.ovpn` profiles.
 - `zenity` for the file picker (optional, you can type a path instead).
