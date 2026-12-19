@@ -18,8 +18,8 @@ import "Model.js" as Model
 //   header: +   : import a .ovpn / .conf file
 Panel {
   id: root
-  moduleName: "conduit.vpn"
-  ipcTarget: "conduit.vpn"
+  moduleName: "io.github.andriar.conduit-vpn"
+  ipcTarget: "io.github.andriar.conduit-vpn"
 
   // Optional: which VPN the right-click shortcut should use when none is up.
   readonly property string preferredName: String(setting("connectionName", ""))
