@@ -9,7 +9,7 @@ Conduit is a small family of Omarchy bar widgets (VPN today, SSH tunnels next). 
 1. **Dots mark, precision reads.** Use dots for the big number, icons, the status light and chart texture. Never set body text, labels or the chart line in dots.
 2. **Theme-native.** Colours, fonts and radii come from Omarchy only. Never write a hex colour. The look is black, white and one red, mapped to the active theme (below).
 3. **One red.** The urgent colour appears on exactly three things: the fault light, the lost band and restart marks in the chart, and the single dot of the fault banner. Nowhere else.
-4. **One filled element per view.** It is the primary button. A selected range or a chosen option is outlined, never filled. Switches may fill.
+4. **Surfaces, not outlines.** Controls are soft ink fills (7 to 24 %), never borders; the only ring is a 1 px ink ring on the field that has the keyboard focus. One solid element per view: the primary pill button. A selected range is a slightly stronger tint.
 5. **Quiet.** Short labels, sentence case (short labels of three words or fewer may be UPPERCASE). At most one line of help under a control.
 6. **Two kinds of motion.** Dots are *stepped* (a display refreshing, whole ticks of 120 ms, never eased). UI geometry uses short ease-out transitions. Nothing runs while the popup is closed.
 7. **Say what went wrong and what to do**, not just "failed". Destructive actions live apart, behind a divider and a two-step confirm.
@@ -41,7 +41,8 @@ Shared kit (`Conduit*.qml`, pinned by `ui.lock`, see "Sharing the kit"):
 | Component | Use it for |
 |---|---|
 | `ConduitSwitch` | On/off. `checked`, `busy`, `toggled()`. |
-| `ConduitButton` | Actions. `primary` = the one filled button, default = outlined, `danger` = outlined in the urgent colour. |
+| `ConduitButton` | Pill actions. `primary` = the one solid ink button, default = soft tint, `danger` looks like the default (the confirm step warns). |
+| `ConduitField` | Single-line input: soft fill, 1 px ink ring only while focused. |
 | `ConduitToggleRow` | A setting: title, one dim line, a switch. |
 
 Dot components (part of the pinned kit from version 3; `Glyphs.js` is still copied by hand):

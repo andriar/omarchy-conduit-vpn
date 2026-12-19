@@ -1122,11 +1122,8 @@ Panel {
               readonly property bool on: root.range === modelData
               width: Style.space(64); height: Style.space(30)
               radius: height / 2
-              color: rangeMouse.containsMouse && !on ? Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.06) : "transparent"
-              border.width: 1
-              border.color: on ? root.foreground : Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.25)
+              color: Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, on ? 0.20 : (rangeMouse.containsMouse ? 0.10 : 0.06))
               Behavior on color { ColorAnimation { duration: Style.duration(90) } }
-              Behavior on border.color { ColorAnimation { duration: Style.duration(140); easing.type: Easing.OutCubic } }
               Text {
                 anchors.centerIn: parent
                 textFormat: Text.PlainText
@@ -1171,10 +1168,8 @@ Panel {
               required property var modelData
               width: (parent.width - Style.space(8)) / 2
               height: Style.space(52)
-              radius: Style.cornerRadius
-              color: "transparent"
-              border.width: 1
-              border.color: Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.18)
+              radius: Style.space(16)
+              color: Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.06)
               Column {
                 anchors.centerIn: parent
                 spacing: Style.space(3)
@@ -1264,8 +1259,7 @@ Panel {
             font.pixelSize: Style.font.bodySmall
           }
 
-          TextField {
-            accent: root.foreground
+          ConduitField {
             id: importField
             width: parent.width
             enabled: !root.importing
@@ -1370,8 +1364,7 @@ Panel {
             font.pixelSize: Style.font.bodySmall
           }
 
-          TextField {
-            accent: root.foreground
+          ConduitField {
             id: otpField
             width: parent.width
             password: true
@@ -1463,8 +1456,7 @@ Panel {
             font.pixelSize: Style.font.bodySmall
           }
 
-          TextField {
-            accent: root.foreground
+          ConduitField {
             id: nameField
             width: parent.width
             enabled: !root.configLoading && !root.configSaving
@@ -1492,8 +1484,7 @@ Panel {
             font.pixelSize: Style.font.bodySmall
           }
 
-          TextField {
-            accent: root.foreground
+          ConduitField {
             id: userField
             width: parent.width
             enabled: !root.configLoading && !root.configSaving
@@ -1521,8 +1512,7 @@ Panel {
             font.pixelSize: Style.font.bodySmall
           }
 
-          TextField {
-            accent: root.foreground
+          ConduitField {
             id: passField
             width: parent.width
             password: true

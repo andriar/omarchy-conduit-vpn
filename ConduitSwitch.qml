@@ -2,9 +2,9 @@ import QtQuick
 import qs.Commons
 import qs.Commons as Commons
 
-// On/off switch of the Conduit Dot design. OFF is an outlined track (the ring goes from dim to full
-// ink on hover); ON fills the track with ink and the knob takes the background colour. The knob
-// stretches while pressed and slides in 140 ms. While busy the knob blinks in two steps.
+// On/off switch of the Conduit Dot design. OFF is a soft ink tint (it brightens on hover); ON fills the
+// track with ink and the knob takes the background colour. No outline. The knob stretches while
+// pressed and slides in 140 ms. While busy the knob blinks in two steps.
 Item {
   id: root
 
@@ -21,14 +21,11 @@ Item {
     id: track
     anchors.fill: parent
     radius: height / 2
-    color: root.checked ? root.foreground : "transparent"
-    border.width: 1
-    border.color: root.checked
+    color: root.checked
       ? root.foreground
-      : Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, mouse.containsMouse ? 1 : 0.45)
+      : Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, mouse.containsMouse ? 0.24 : 0.16)
 
     Behavior on color { ColorAnimation { duration: Style.duration(120) } }
-    Behavior on border.color { ColorAnimation { duration: Style.duration(90) } }
 
     Rectangle {
       id: knob
