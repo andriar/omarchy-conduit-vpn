@@ -31,7 +31,9 @@ health() {
   done
   [ "$found" = 1 ] && echo "bad:" || echo "unknown:"
 }
-nmcli -t -f UUID,NAME,TYPE connection show | grep -E ':(vpn|wireguard)$'
+# A failing nmcli (NetworkManager down) must not look like "no VPNs": exit with its status.
+all=$(nmcli -t -f UUID,NAME,TYPE connection show) || exit
+grep -E ':(vpn|wireguard)$' <<<"$all"
 echo '---'
 nmcli -t -f UUID,STATE connection show --active
 echo "NET:$(nmcli -t -f TYPE,STATE connection show --active | grep -v -E '^(vpn|wireguard|loopback|bridge|tun|dummy)' | grep -c ':activated')"

@@ -164,4 +164,10 @@ grep -q "|x|" "$FAKE_DIR/conns" && bad "import rollback: half-made profile left 
 reset; echo "import" > "$FAKE_DIR/fail"; out=$(VPN_FILE="$W/x.ovpn" run vpn-import.sh 2>&1); rc=$?
 [ "$rc" -ne 0 ] && grep -q "simulated failure" <<<"$out" && ok "import: nmcli error shown" || bad "import error" "$out"
 
+# A failing nmcli must fail the list, so the panel does not claim there are no VPNs.
+reset; echo "UUID,NAME,TYPE" > "$FAKE_DIR/fail"
+scripts/vpn-list.sh >/dev/null 2>&1 && bad "list fails when nmcli fails" || ok "list fails when nmcli fails"
+reset; : > "$FAKE_DIR/conns"
+scripts/vpn-list.sh >/dev/null 2>&1 && ok "list succeeds with no VPNs" || bad "list succeeds with no VPNs"
+
 echo; echo "$pass passed, $fail failed"; [ "$fail" -eq 0 ]

@@ -40,6 +40,8 @@ Shared kit (`Conduit*.qml`, pinned by `ui.lock`, see "Sharing the kit"):
 
 | Component | Use it for |
 |---|---|
+| `ConduitEmptyState` | Loading, empty and error views (kit v8). `kind`, `icon`, `title`, `hint`, `actionText`, `action()`. |
+| `ConduitIconButton` | Round dot-icon button. `busy` turns the icon while the work it started runs (kit v8). |
 | `ConduitSwitch` | On/off. `checked`, `busy`, `toggled()`. |
 | `ConduitButton` | Pill actions. `primary` = the one solid ink button, default = soft tint, `danger` looks like the default (the confirm step warns). |
 | `ConduitField` | Single-line input: soft fill, 1 px ink ring only while focused. |
