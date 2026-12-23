@@ -29,6 +29,8 @@ Panel {
   property var vpns: []
   // False until the first list has been read, so "no VPNs" is never claimed too early.
   property bool loaded: false
+  // The last read failed. What was listed before stays on screen.
+  property bool unreadable: false
   property string busyUuid: ""
   property int cursorIndex: 0
   property bool cursorActive: false
@@ -535,7 +537,16 @@ Panel {
     id: listProc
     command: ["bash", root.scriptsDir + "/vpn-list.sh"]
     stdout: StdioCollector {
-      onStreamFinished: root.parse(text)
+      id: listOut
+      waitForEnd: true
+    }
+    onExited: function(exitCode) {
+      // Let the collector finish before reading it.
+      Qt.callLater(function() {
+        root.unreadable = exitCode !== 0
+        if (root.unreadable) root.loaded = true
+        else root.parse(listOut.text)
+      })
     }
   }
 
@@ -799,10 +810,14 @@ Panel {
       onMoveRequested: function(dx, dy) {
         if (root.view !== "list") return
         if (!root.cursorActive) { root.cursorActive = true; return }
-        if (root.vpns.length === 0) return
+        if (root.vpns.length === 0) { blank.actionFocused = true; return }
         root.cursorIndex = Math.max(0, Math.min(root.vpns.length - 1, root.cursorIndex + dy))
       }
-      onActivateRequested: if (root.view === "list" && root.cursorActive) root.activateCursor()
+      onActivateRequested: {
+        if (root.view !== "list") return
+        if (blank.visible) blank.activate()
+        else if (root.cursorActive) root.activateCursor()
+      }
       onCloseRequested: { if (root.view === "detail") root.closeDetail(); else root.close() }
       onTabRequested: function(direction) { root.switchPanel(direction) }
 
@@ -878,17 +893,19 @@ Panel {
         }
 
         ConduitEmptyState {
+          id: blank
           visible: root.view === "list" && (!root.loaded || root.vpns.length === 0)
           width: parent.width
-          kind: root.loaded ? "empty" : "loading"
-          icon: "shield"
-          title: root.loaded ? strings.t("list.emptyTitle") : strings.t("list.loading")
-          hint: strings.t("list.emptyHint")
-          actionText: strings.t("list.add")
+          kind: !root.loaded ? "loading" : root.unreadable ? "error" : "empty"
+          icon: root.unreadable ? "unlink" : "shield"
+          title: strings.t(!root.loaded ? "list.loading" : root.unreadable ? "list.errorTitle" : "list.emptyTitle")
+          hint: strings.t(root.unreadable ? "list.errorHint" : "list.emptyHint")
+          actionText: strings.t(root.unreadable ? "list.retry" : "list.add")
           ambient: root.opened
           foreground: root.foreground
           fontFamily: root.fontFamily
-          onAction: root.openAdd()
+          onVisibleChanged: actionFocused = false
+          onAction: root.unreadable ? root.refresh() : root.openAdd()
         }
 
         Column {

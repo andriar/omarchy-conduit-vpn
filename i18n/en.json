@@ -88,5 +88,8 @@
   "list.loading": "Reading your VPNs…",
   "list.emptyTitle": "No VPNs yet",
   "list.emptyHint": "Add one to connect from the bar.",
-  "list.add": "Add a VPN"
+  "list.add": "Add a VPN",
+  "list.errorTitle": "Could not read your VPNs",
+  "list.errorHint": "Check that NetworkManager is running.",
+  "list.retry": "Try again"
 }

@@ -88,5 +88,8 @@
   "list.loading": "Membaca daftar VPN…",
   "list.emptyTitle": "Belum ada VPN",
   "list.emptyHint": "Tambahkan satu supaya bisa terhubung dari bar.",
-  "list.add": "Tambah VPN"
+  "list.add": "Tambah VPN",
+  "list.errorTitle": "Daftar VPN tidak bisa dibaca",
+  "list.errorHint": "Cek apakah NetworkManager jalan.",
+  "list.retry": "Coba lagi"
 }
