@@ -39,6 +39,9 @@ for f in Conduit*.qml Glyphs.js; do
   grep -q -E "^[0-9a-f]{64}  $f$" ui.lock || fail "$f is not listed in ui.lock"
 done
 
+# Layout rules: popup width and the spacing scale.
+scripts/layout-check.sh || fail "Panel.qml breaks the layout rules"
+
 # The module id used in code must match the manifest id.
 grep -q "moduleName: \"$id\"" Panel.qml || fail "Panel.qml moduleName does not match manifest id '$id'"
 
