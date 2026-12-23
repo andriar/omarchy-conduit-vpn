@@ -809,8 +809,8 @@ Panel {
       blocked: root.view !== "list" && root.view !== "detail"
       onMoveRequested: function(dx, dy) {
         if (root.view !== "list") return
+        if (blank.visible) { blank.actionFocused = true; return }
         if (!root.cursorActive) { root.cursorActive = true; return }
-        if (root.vpns.length === 0) { blank.actionFocused = true; return }
         root.cursorIndex = Math.max(0, Math.min(root.vpns.length - 1, root.cursorIndex + dy))
       }
       onActivateRequested: {
