@@ -33,7 +33,6 @@
   "tip.otp": "Connect with a one-time password/OTP",
   "tip.settings": "Settings",
   "tip.back": "Back",
-  "list.empty": "No VPNs yet. Click + to add one.",
   "add.title": "Add VPN",
   "add.fileLabel": "Configuration file",
   "add.placeholder": "~/Downloads/vpn.ovpn",
@@ -85,5 +84,9 @@
   "chart.collecting": "Collecting data...",
   "chart.lost": "no answer",
   "chart.restart": "restart",
-  "chart.now": "now"
+  "chart.now": "now",
+  "list.loading": "Reading your VPNs…",
+  "list.emptyTitle": "No VPNs yet",
+  "list.emptyHint": "Add one to connect from the bar.",
+  "list.add": "Add a VPN"
 }

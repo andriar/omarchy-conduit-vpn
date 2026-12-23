@@ -33,7 +33,6 @@
   "tip.otp": "Sambung dengan password/OTP sekali pakai",
   "tip.settings": "Pengaturan",
   "tip.back": "Kembali",
-  "list.empty": "Belum ada VPN. Klik + untuk menambahkan.",
   "add.title": "Tambah VPN",
   "add.fileLabel": "File konfigurasi",
   "add.placeholder": "~/Downloads/vpn.ovpn",
@@ -85,5 +84,9 @@
   "chart.collecting": "Mengumpulkan data...",
   "chart.lost": "tidak ada jawaban",
   "chart.restart": "restart",
-  "chart.now": "sekarang"
+  "chart.now": "sekarang",
+  "list.loading": "Membaca daftar VPN…",
+  "list.emptyTitle": "Belum ada VPN",
+  "list.emptyHint": "Tambahkan satu supaya bisa terhubung dari bar.",
+  "list.add": "Tambah VPN"
 }

@@ -27,6 +27,8 @@ Panel {
 
   // [{ uuid, name, type, state: "up" | "connecting" | "down", dupe: bool }]
   property var vpns: []
+  // False until the first list has been read, so "no VPNs" is never claimed too early.
+  property bool loaded: false
   property string busyUuid: ""
   property int cursorIndex: 0
   property bool cursorActive: false
@@ -135,6 +137,7 @@ Panel {
     root.netUp = r.netUp
     root.nowMs = Date.now()
     root.vpns = r.vpns
+    root.loaded = true
     root.recordSamples(r.vpns)
     if (root.cursorIndex >= r.vpns.length) root.cursorIndex = Math.max(0, r.vpns.length - 1)
     root.evaluate(r.vpns)
@@ -874,18 +877,18 @@ Panel {
           text: root.statusText
         }
 
-        Text {
-          visible: root.view === "list" && root.vpns.length === 0
-          textFormat: Text.PlainText
+        ConduitEmptyState {
+          visible: root.view === "list" && (!root.loaded || root.vpns.length === 0)
           width: parent.width
-          leftPadding: column.inset
-          rightPadding: column.inset
-          bottomPadding: Style.space(6)
-          wrapMode: Text.WordWrap
-          color: root.dim
-          font.family: root.fontFamily
-          font.pixelSize: Style.font.bodySmall
-          text: strings.t("list.empty")
+          kind: root.loaded ? "empty" : "loading"
+          icon: "shield"
+          title: root.loaded ? strings.t("list.emptyTitle") : strings.t("list.loading")
+          hint: strings.t("list.emptyHint")
+          actionText: strings.t("list.add")
+          ambient: root.opened
+          foreground: root.foreground
+          fontFamily: root.fontFamily
+          onAction: root.openAdd()
         }
 
         Column {
