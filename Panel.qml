@@ -32,8 +32,11 @@ Panel {
   // The last read failed. What was listed before stays on screen.
   property bool unreadable: false
   property string busyUuid: ""
-  property int cursorIndex: 0
+  // The keyboard cursor follows a VPN, not a position: rows move when one connects.
+  property string cursorUuid: ""
   property bool cursorActive: false
+  // The VPN last seen connected, offered again while nothing is.
+  property string lastUpUuid: ""
 
   // "list" | "detail" | "config" | "add" | "otp"
   property string view: "list"
@@ -103,7 +106,15 @@ Panel {
   readonly property color foreground: bar ? bar.foreground : Commons.Color.foreground
   readonly property color urgent: bar ? bar.urgent : Commons.Color.urgent
   readonly property color dim: Qt.darker(foreground, 1.55)
-  readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
+  // Words are set in a sans; addresses and measurements keep the bar's monospace.
+  readonly property string fontFamily: "Adwaita Sans"
+  readonly property string monoFamily: bar ? bar.fontFamily : Style.font.family
+
+  // Connected and connecting VPNs lead the list view; the rest follow. The keyboard walks the same order.
+  readonly property var live: vpns.filter(function(v) { return v.state !== "down" })
+  readonly property var idle: vpns.filter(function(v) { return v.state === "down" })
+  readonly property var order: live.concat(idle)
+  readonly property var suggested: vpnOf(lastUpUuid) || vpns.filter(function(v) { return v.name === preferredName })[0] || (vpns.length === 1 ? vpns[0] : null)
 
   readonly property var upNames: {
     var names = []
@@ -140,8 +151,8 @@ Panel {
     root.nowMs = Date.now()
     root.vpns = r.vpns
     root.loaded = true
+    for (var k = 0; k < r.vpns.length; k++) if (r.vpns[k].state === "up") { root.lastUpUuid = r.vpns[k].uuid; break }
     root.recordSamples(r.vpns)
-    if (root.cursorIndex >= r.vpns.length) root.cursorIndex = Math.max(0, r.vpns.length - 1)
     root.evaluate(r.vpns)
   }
 
@@ -263,19 +274,6 @@ Panel {
     return strings.t("time.daysHours").arg(Math.floor(h / 24)).arg(h % 24)
   }
 
-  function subtitleOf(v) {
-    if (v.state === "up") {
-      var inf = root.info[v.uuid]
-      var parts = [root.stateLabel("up")]
-      if (inf && inf.ip) parts.push(inf.ip)
-      var up = root.uptimeText(v.uuid)
-      if (up !== "") parts.push(up)
-      return parts.join(" · ")
-    }
-    var base = root.typeLabel(v.type) + " · " + root.stateLabel(v.state)
-    return v.dupe ? base + " · " + v.uuid.substring(0, 8) : base
-  }
-
   function nameOf(uuid) {
     for (var i = 0; i < vpns.length; i++) if (vpns[i].uuid === uuid) return vpns[i].name
     return uuid
@@ -358,9 +356,29 @@ Panel {
     else root.open()
   }
 
+  function cursorIndex() {
+    for (var i = 0; i < order.length; i++) if (order[i].uuid === cursorUuid) return i
+    return -1
+  }
+
+  function moveCursor(dy) {
+    if (order.length === 0) return
+    var i = cursorIndex()
+    if (!cursorActive || i < 0) { cursorActive = true; cursorUuid = order[Math.max(0, i)].uuid; return }
+    cursorUuid = order[Math.max(0, Math.min(order.length - 1, i + dy))].uuid
+  }
+
   function activateCursor() {
-    if (cursorIndex < 0 || cursorIndex >= vpns.length) return
-    toggleVpn(vpns[cursorIndex].uuid, vpns[cursorIndex].state)
+    var v = vpnOf(cursorUuid)
+    if (v) toggleVpn(v.uuid, v.state)
+  }
+
+  // Latency of one VPN over the last hour, for the list view.
+  function seriesOf(uuid) { return Model.histSeries(root.hist, uuid, "1h", root.nowMs) }
+  function answered(series) { return series.points.filter(function(p) { return !p.none && !p.lost }).length }
+  function rttText(uuid) {
+    var ms = root.rtt[uuid]
+    return root.health[uuid] !== "bad" && ms !== undefined ? String(Math.min(999, Math.round(ms))) : "-"
   }
 
   // ---- settings view -------------------------------------------------------
@@ -510,6 +528,7 @@ Panel {
 
   onOpenedChanged: if (opened) {
     cursorActive = false
+    cursorUuid = ""
     view = "list"
     refresh()
     if (pendingView !== "") resumeTimer.restart()
@@ -793,7 +812,8 @@ Panel {
     bar: root.bar
     open: root.opened
     focusTarget: panel.loadedContent
-    contentWidth: panel.fittedContentWidth(Style.space(416))
+    padding: Style.space(24)
+    contentWidth: panel.fittedContentWidth(Style.space(432))
     contentHeight: panel.fittedContentHeight(panel.loadedContentHeight, Style.space(560))
 
     content: PanelKeyCatcher {
@@ -808,10 +828,12 @@ Panel {
       // The text fields own the keyboard while the settings / add view is open.
       blocked: root.view !== "list" && root.view !== "detail"
       onMoveRequested: function(dx, dy) {
+        if (root.view === "detail") { if (dx < 0) root.closeDetail(); return }
         if (root.view !== "list") return
         if (blank.visible) { blank.actionFocused = true; return }
-        if (!root.cursorActive) { root.cursorActive = true; return }
-        root.cursorIndex = Math.max(0, Math.min(root.vpns.length - 1, root.cursorIndex + dy))
+        // Right opens the details of the selected VPN.
+        if (dx > 0 && root.cursorActive) { var v = root.vpnOf(root.cursorUuid); if (v) root.openDetail(v.uuid, v.name); return }
+        root.moveCursor(dy)
       }
       onActivateRequested: {
         if (root.view !== "list") return
@@ -824,9 +846,8 @@ Panel {
       Column {
         id: column
         width: parent.width
-        spacing: Style.space(8)
-        // Shared horizontal inset so the title, rows and buttons line up.
-        property int inset: Style.space(10)
+        // The panel's padding is the only inset: everything starts at the same edge.
+        spacing: Style.space(18)
 
         // A short fade when the view changes (list, add, code, settings), so the swap is not a hard cut.
         Connections {
@@ -847,26 +868,23 @@ Panel {
         Item {
           visible: root.view === "list"
           width: parent.width
-          height: Math.max(listTitle.implicitHeight, addButton.implicitHeight) + Style.space(2)
+          height: addButton.implicitHeight
 
           Text {
-            id: listTitle
             anchors.left: parent.left
-            anchors.leftMargin: column.inset
             anchors.verticalCenter: parent.verticalCenter
             textFormat: Text.PlainText
             text: "VPN"
             color: root.foreground
             font.family: root.fontFamily
-            font.pixelSize: Style.font.title
-            font.bold: true
+            font.pixelSize: Math.round(Style.font.title * 1.2)
+            font.weight: Font.DemiBold
           }
 
           ConduitIconButton {
             id: addButton
             anchors.right: parent.right
-            anchors.rightMargin: column.inset - Style.space(4)
-            anchors.verticalCenter: parent.verticalCenter
+            anchors.rightMargin: -(width - Style.space(18)) / 2
             icon: "plus"
             tooltipText: strings.t("tip.add")
             foreground: root.foreground
@@ -882,8 +900,6 @@ Panel {
           NumberAnimation { id: statusFade_list; target: statusMessage_list; property: "opacity"; from: 0; to: 1; duration: Style.duration(160); easing.type: Easing.OutCubic }
           textFormat: Text.PlainText
           width: parent.width
-          leftPadding: column.inset
-          rightPadding: column.inset
           wrapMode: Text.WordWrap
           color: root.foreground
           font.bold: root.statusError
@@ -908,127 +924,274 @@ Panel {
           onAction: root.unreadable ? root.refresh() : root.openAdd()
         }
 
+        // Nothing connected: say so, and offer the VPN most likely wanted.
         Column {
-          visible: root.view === "list"
+          visible: root.view === "list" && !blank.visible && root.live.length === 0
           width: parent.width
-          spacing: Style.space(4)
+          spacing: Style.space(12)
+
+          Text {
+            textFormat: Text.PlainText
+            text: strings.t("list.offTitle")
+            color: root.foreground
+            font.family: root.fontFamily
+            font.pixelSize: Math.round(Style.font.title * 1.4)
+            font.weight: Font.DemiBold
+          }
+          Text {
+            textFormat: Text.PlainText
+            width: parent.width
+            wrapMode: Text.WordWrap
+            text: strings.t("list.offBody")
+            color: root.dim
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.body
+          }
+          ConduitButton {
+            visible: root.suggested !== null
+            primary: true
+            text: root.suggested ? strings.t("list.connectTo").arg(root.suggested.name) : ""
+            foreground: root.foreground
+            fontFamily: root.fontFamily
+            enabled: root.busyUuid === ""
+            onClicked: root.toggleVpn(root.suggested.uuid, "down")
+          }
+        }
+
+        // Connected: one VPN gets the large latency reading, two or more get compact blocks.
+        Column {
+          visible: root.view === "list" && !blank.visible && root.live.length > 0
+          width: parent.width
+          spacing: Style.space(24)
 
           Repeater {
-            model: root.vpns
+            model: root.live
 
-            delegate: Rectangle {
-              id: row
+            delegate: Column {
+              id: hero
               required property var modelData
-              required property int index
+              readonly property bool single: root.live.length === 1
+              readonly property string led: root.ledState(modelData)
+              readonly property bool fault: led === "fault"
               readonly property bool isUp: modelData.state === "up"
-              readonly property bool isBusy: root.busyUuid === modelData.uuid || modelData.state === "connecting"
+              readonly property var series: { root.histTick; return root.seriesOf(modelData.uuid) }
+              // Minutes without a sample are left out, so the line shows the recent measurements unbroken.
+              readonly property var line: series.points.filter(function(p) { return !p.none })
+              readonly property var inf: root.info[modelData.uuid]
 
               width: parent.width
-              height: Style.space(60)
-              radius: Style.cornerRadius
-              // Monochrome: the status light says connected, the row only reacts to the pointer
-              // (hover 6 %, press 12 %, a small squeeze while pressed).
-              color: Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b,
-                rowMouse.pressed ? 0.12 : ((rowMouse.containsMouse || (root.cursorActive && root.cursorIndex === row.index)) ? 0.06 : 0))
-              scale: rowMouse.pressed ? 0.985 : 1
-              Behavior on color { ColorAnimation { duration: Style.duration(rowMouse.pressed ? 80 : 90) } }
-              Behavior on scale { NumberAnimation { duration: Style.duration(rowMouse.pressed ? 80 : 120); easing.type: Easing.OutCubic } }
+              spacing: Style.space(12)
 
-              ConduitStatusLED {
-                id: rowLed
-                anchors.left: parent.left
-                anchors.leftMargin: column.inset
-                anchors.verticalCenter: parent.verticalCenter
-                size: Style.space(14)
-                ink: root.foreground
-                signal: root.urgent
-                state_: root.ledState(row.modelData)
-                ambient: root.opened && root.view === "list"
-              }
+              Item {
+                width: parent.width
+                height: Style.space(34)
 
-              MouseArea {
-                id: rowMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                onClicked: root.openDetail(row.modelData.uuid, row.modelData.name)
-              }
-
-              Column {
-                anchors.left: rowLed.right
-                anchors.leftMargin: Style.space(10)
-                anchors.right: controls.left
-                anchors.rightMargin: Style.space(8)
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: Style.space(3)
-
+                Rectangle {
+                  anchors.fill: parent
+                  anchors.leftMargin: -Style.space(12)
+                  anchors.rightMargin: -Style.space(12)
+                  anchors.topMargin: -Style.space(6)
+                  anchors.bottomMargin: -Style.space(6)
+                  radius: Style.space(12)
+                  color: Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b,
+                    heroMouse.containsMouse || (root.cursorActive && root.cursorUuid === hero.modelData.uuid) ? 0.07 : 0)
+                }
+                MouseArea {
+                  id: heroMouse
+                  anchors.fill: parent
+                  hoverEnabled: true
+                  onClicked: root.openDetail(hero.modelData.uuid, hero.modelData.name)
+                }
+                ConduitStatusLED {
+                  id: heroLed
+                  anchors.left: parent.left
+                  anchors.verticalCenter: parent.verticalCenter
+                  size: Style.space(12)
+                  ink: root.foreground
+                  signal: root.urgent
+                  state_: hero.led
+                  ambient: root.opened && root.view === "list"
+                }
                 Text {
+                  anchors.left: heroLed.right
+                  anchors.leftMargin: Style.space(12)
+                  anchors.right: heroControls.left
+                  anchors.rightMargin: Style.space(12)
+                  anchors.verticalCenter: parent.verticalCenter
                   textFormat: Text.PlainText
-                  width: parent.width
                   elide: Text.ElideRight
-                  text: row.modelData.name
+                  text: hero.modelData.name
                   color: root.foreground
                   font.family: root.fontFamily
-                  font.pixelSize: Style.font.body
-                  font.bold: row.isUp
+                  font.pixelSize: Style.font.title
+                  font.weight: Font.DemiBold
                 }
+                Row {
+                  id: heroControls
+                  anchors.right: parent.right
+                  anchors.verticalCenter: parent.verticalCenter
+                  spacing: Style.space(6)
+                  ConduitIconButton {
+                    anchors.verticalCenter: parent.verticalCenter
+                    icon: "gear"
+                    tooltipText: strings.t("tip.settings")
+                    foreground: root.foreground
+                    fontFamily: root.fontFamily
+                    onClicked: root.openConfig(hero.modelData.uuid, hero.modelData.name)
+                  }
+                  ConduitSwitch {
+                    anchors.verticalCenter: parent.verticalCenter
+                    checked: hero.isUp
+                    busy: root.busyUuid === hero.modelData.uuid || hero.modelData.state === "connecting"
+                    foreground: root.foreground
+                    onToggled: root.toggleVpn(hero.modelData.uuid, hero.modelData.state)
+                  }
+                }
+              }
 
+              Text {
+                visible: !hero.isUp
+                textFormat: Text.PlainText
+                text: strings.t("state.connecting")
+                color: root.dim
+                font.family: root.fontFamily
+                font.pixelSize: Style.font.body
+              }
+
+              // The reading: dots when this is the only VPN, a plain number when it shares the view.
+              Row {
+                visible: hero.isUp && !hero.fault
+                spacing: Style.space(6)
+                ConduitDotNumeral {
+                  visible: hero.single
+                  pitch: Style.space(6)
+                  lit: root.foreground
+                  slots: 3
+                  text: root.rttText(hero.modelData.uuid)
+                }
                 Text {
+                  visible: !hero.single
                   textFormat: Text.PlainText
-                  width: parent.width
-                  elide: Text.ElideRight
-                  // Connected: address and time online. Otherwise the VPN type and state.
-                  text: root.subtitleOf(row.modelData)
+                  text: root.rttText(hero.modelData.uuid)
+                  color: root.foreground
+                  font.family: root.monoFamily
+                  font.pixelSize: Math.round(Style.font.title * 1.4)
+                }
+                Text {
+                  anchors.bottom: parent.bottom
+                  textFormat: Text.PlainText
+                  text: "ms"
                   color: root.dim
-                  Behavior on color { ColorAnimation { duration: Style.duration(120) } }
-                  font.family: root.fontFamily
+                  font.family: root.monoFamily
                   font.pixelSize: Style.font.bodySmall
                 }
               }
 
+              Spark {
+                visible: hero.isUp && root.answered(hero.series) >= 2
+                width: parent.width
+                height: hero.single ? Style.space(42) : Style.space(24)
+                ink: root.foreground
+                signal: root.urgent
+                points: hero.line
+                vmax: hero.series.vmax
+              }
+
+              // Fault: what is wrong, and the way out.
+              Text {
+                visible: hero.fault
+                textFormat: Text.PlainText
+                width: parent.width
+                text: strings.t("detail.fault")
+                color: root.foreground
+                font.family: root.fontFamily
+                font.pixelSize: Style.font.title
+                font.weight: Font.DemiBold
+              }
+              Text {
+                visible: hero.fault
+                textFormat: Text.PlainText
+                width: parent.width
+                wrapMode: Text.WordWrap
+                text: strings.t("detail.faultBody")
+                color: root.dim
+                font.family: root.fontFamily
+                font.pixelSize: Style.font.body
+              }
               Row {
-                id: controls
-                anchors.right: parent.right
-                anchors.rightMargin: column.inset
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: Style.space(8)
-
-                ConduitIconButton {
-                  anchors.verticalCenter: parent.verticalCenter
-                  icon: "key"
-                  tooltipText: strings.t("tip.otp")
+                visible: hero.fault
+                spacing: Style.space(12)
+                ConduitButton {
+                  text: strings.t("detail.reconnectNow")
+                  primary: true
                   foreground: root.foreground
                   fontFamily: root.fontFamily
-                  visible: row.modelData.state === "down"
-                  onClicked: root.openOtp(row.modelData.uuid, row.modelData.name)
+                  enabled: root.busyUuid === ""
+                  onClicked: root.runAction(hero.modelData.uuid, "reconnect", false, "")
                 }
-
-                Spark {
-                  id: rowSpark
-                  anchors.verticalCenter: parent.verticalCenter
-                  // Only once there is a line worth drawing (4 answered probes). The popup is wide enough (416) for the subtitle to fit beside it.
-                  visible: row.isUp && points.filter(function(p) { return !p.none && !p.lost }).length >= 4
-                  ink: root.foreground
-                  property var series: { root.histTick; return row.isUp ? Model.histSeries(root.hist, row.modelData.uuid, "15m", root.nowMs) : null }
-                  points: series ? series.points.slice(-40) : []
-                  vmax: series ? series.vmax : 30
-                }
-
-                ConduitIconButton {
-                  anchors.verticalCenter: parent.verticalCenter
-                  icon: "gear"
-                  tooltipText: strings.t("tip.settings")
+                ConduitButton {
+                  text: strings.t("list.details")
                   foreground: root.foreground
                   fontFamily: root.fontFamily
-                  onClicked: root.openConfig(row.modelData.uuid, row.modelData.name)
+                  onClicked: root.openDetail(hero.modelData.uuid, hero.modelData.name)
                 }
+              }
 
-                ConduitSwitch {
-                  anchors.verticalCenter: parent.verticalCenter
-                  checked: row.isUp
-                  busy: row.isBusy
-                  foreground: root.foreground
-                  onToggled: root.toggleVpn(row.modelData.uuid, row.modelData.state)
-                }
+              Text {
+                visible: hero.isUp
+                textFormat: Text.PlainText
+                width: parent.width
+                elide: Text.ElideRight
+                text: [hero.inf && hero.inf.ip ? hero.inf.ip : "", root.uptimeText(hero.modelData.uuid),
+                  hero.single ? strings.t("hero.lost").arg(Commons.I18n.formatNumber(hero.series.lostPct, 1)) : ""]
+                  .filter(function(p) { return p !== "" }).join("  ·  ")
+                color: root.dim
+                font.family: root.monoFamily
+                font.pixelSize: Style.font.bodySmall
+              }
+            }
+          }
+        }
+
+        Column {
+          visible: root.view === "list" && !blank.visible && root.idle.length > 0
+          width: parent.width
+
+          ConduitSectionLabel {
+            text: strings.t(root.live.length === 0 ? "list.all" : "list.other")
+            foreground: root.foreground
+            font.family: root.fontFamily
+          }
+
+          Repeater {
+            model: root.idle
+
+            delegate: ConduitRow {
+              id: row
+              required property var modelData
+              width: parent.width
+              title: modelData.name
+              detail: root.typeLabel(modelData.type) + (modelData.dupe ? " · " + modelData.uuid.substring(0, 8) : "")
+              busy: root.busyUuid === modelData.uuid
+              selected: root.cursorActive && root.cursorUuid === modelData.uuid
+              foreground: root.foreground
+              fontFamily: root.fontFamily
+              onClicked: root.openDetail(modelData.uuid, modelData.name)
+              onToggled: root.toggleVpn(modelData.uuid, modelData.state)
+
+              ConduitIconButton {
+                icon: "key"
+                tooltipText: strings.t("tip.otp")
+                foreground: root.foreground
+                fontFamily: root.fontFamily
+                onClicked: root.openOtp(row.modelData.uuid, row.modelData.name)
+              }
+              ConduitIconButton {
+                icon: "gear"
+                tooltipText: strings.t("tip.settings")
+                foreground: root.foreground
+                fontFamily: root.fontFamily
+                onClicked: root.openConfig(row.modelData.uuid, row.modelData.name)
               }
             }
           }
@@ -1038,8 +1201,9 @@ Panel {
 
         Row {
           visible: root.view === "detail"
-          width: parent.width
-          spacing: Style.space(8)
+          x: -Style.space(9)
+          width: parent.width + Style.space(18)
+          spacing: Style.space(6)
 
           ConduitIconButton {
             anchors.verticalCenter: parent.verticalCenter
@@ -1059,7 +1223,7 @@ Panel {
             color: root.foreground
             font.family: root.fontFamily
             font.pixelSize: Style.font.title
-            font.bold: true
+            font.weight: Font.DemiBold
           }
 
           ConduitIconButton {
@@ -1084,7 +1248,6 @@ Panel {
           ConduitDotNumeral {
             id: heroNum
             anchors.left: parent.left
-            anchors.leftMargin: column.inset
             anchors.verticalCenter: parent.verticalCenter
             pitch: Style.space(8)
             lit: root.foreground
@@ -1097,12 +1260,12 @@ Panel {
 
           Column {
             anchors.left: heroNum.right
-            anchors.leftMargin: Style.space(14)
+            anchors.leftMargin: Style.space(12)
             anchors.verticalCenter: parent.verticalCenter
-            spacing: Style.space(4)
+            spacing: Style.space(6)
 
             Row {
-              spacing: Style.space(8)
+              spacing: Style.space(6)
               ConduitStatusLED {
                 anchors.verticalCenter: parent.verticalCenter
                 state_: heroRow.led
@@ -1133,7 +1296,6 @@ Panel {
         Row {
           id: rangeRow
           visible: root.view === "detail"
-          x: column.inset
           spacing: Style.space(6)
           Repeater {
             model: ["15m", "1h", "24h"]
@@ -1160,13 +1322,12 @@ Panel {
         LatencyChart {
           id: detailChart
           visible: root.view === "detail"
-          x: column.inset
-          width: parent.width - 2 * column.inset
+          width: parent.width
           height: Style.space(96)
           readonly property var s: { root.histTick; root.range; return Model.histSeries(root.hist, root.detailUuid, root.range, root.nowMs) }
           series: s
           ink: root.foreground
-          fontFamily: root.fontFamily
+          fontFamily: root.monoFamily
           msUnit: "ms"
           emptyText: strings.t("chart.collecting")
           lostText: strings.t("chart.lost")
@@ -1176,9 +1337,8 @@ Panel {
 
         Row {
           visible: root.view === "detail"
-          x: column.inset
-          width: parent.width - 2 * column.inset
-          spacing: Style.space(8)
+          width: parent.width
+          spacing: Style.space(6)
           Repeater {
             model: [
               { key: "stat.lost", value: Commons.I18n.formatNumber(detailChart.s.lostPct, 1) + " %" },
@@ -1192,7 +1352,7 @@ Panel {
               color: Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.06)
               Column {
                 anchors.centerIn: parent
-                spacing: Style.space(3)
+                spacing: Style.space(6)
                 Text {
                   anchors.horizontalCenter: parent.horizontalCenter
                   textFormat: Text.PlainText
@@ -1200,7 +1360,7 @@ Panel {
                   color: root.foreground
                   font.family: root.fontFamily
                   font.pixelSize: Style.font.title
-                  font.bold: true
+                  font.weight: Font.DemiBold
                 }
                 Text {
                   anchors.horizontalCenter: parent.horizontalCenter
@@ -1217,8 +1377,7 @@ Panel {
 
         Text {
           visible: root.view === "detail" && heroRow.fault
-          x: column.inset
-          width: parent.width - 2 * column.inset
+          width: parent.width
           wrapMode: Text.WordWrap
           textFormat: Text.PlainText
           text: strings.t("detail.faultBody")
@@ -1229,8 +1388,7 @@ Panel {
 
         ConduitButton {
           visible: root.view === "detail" && heroRow.led !== "down"
-          x: column.inset
-          width: parent.width - 2 * column.inset
+          width: parent.width
           text: heroRow.fault ? strings.t("detail.reconnectNow") : strings.t("detail.reconnect")
           primary: heroRow.fault
           foreground: root.foreground
@@ -1243,8 +1401,9 @@ Panel {
 
         Row {
           visible: root.view === "add"
-          width: parent.width
-          spacing: Style.space(8)
+          x: -Style.space(9)
+          width: parent.width + Style.space(18)
+          spacing: Style.space(6)
 
           ConduitIconButton {
             anchors.verticalCenter: parent.verticalCenter
@@ -1262,14 +1421,14 @@ Panel {
             color: root.foreground
             font.family: root.fontFamily
             font.pixelSize: Style.font.title
-            font.bold: true
+            font.weight: Font.DemiBold
           }
         }
 
         Column {
           visible: root.view === "add"
           width: parent.width
-          spacing: Style.space(4)
+          spacing: Style.space(6)
 
           Text {
             textFormat: Text.PlainText
@@ -1284,7 +1443,7 @@ Panel {
             width: parent.width
             enabled: !root.importing
             placeholderText: strings.t("add.placeholder")
-            font.family: Style.font.family
+            font.family: root.fontFamily
             font.pixelSize: Style.font.body
             foreground: root.foreground
             horizontalPadding: Style.spacing.controlGap
@@ -1296,7 +1455,7 @@ Panel {
 
         Row {
           visible: root.view === "add"
-          spacing: Style.space(8)
+          spacing: Style.space(6)
 
           ConduitButton {
             text: strings.t("add.choose")
@@ -1346,8 +1505,9 @@ Panel {
 
         Row {
           visible: root.view === "otp"
-          width: parent.width
-          spacing: Style.space(8)
+          x: -Style.space(9)
+          width: parent.width + Style.space(18)
+          spacing: Style.space(6)
 
           ConduitIconButton {
             anchors.verticalCenter: parent.verticalCenter
@@ -1367,14 +1527,14 @@ Panel {
             color: root.foreground
             font.family: root.fontFamily
             font.pixelSize: Style.font.title
-            font.bold: true
+            font.weight: Font.DemiBold
           }
         }
 
         Column {
           visible: root.view === "otp"
           width: parent.width
-          spacing: Style.space(4)
+          spacing: Style.space(6)
 
           Text {
             textFormat: Text.PlainText
@@ -1389,7 +1549,7 @@ Panel {
             width: parent.width
             password: true
             placeholderText: strings.t("otp.placeholder")
-            font.family: Style.font.family
+            font.family: root.fontFamily
             font.pixelSize: Style.font.body
             foreground: root.foreground
             horizontalPadding: Style.spacing.controlGap
@@ -1438,8 +1598,9 @@ Panel {
 
         Row {
           visible: root.view === "config"
-          width: parent.width
-          spacing: Style.space(8)
+          x: -Style.space(9)
+          width: parent.width + Style.space(18)
+          spacing: Style.space(6)
 
           ConduitIconButton {
             anchors.verticalCenter: parent.verticalCenter
@@ -1459,99 +1620,132 @@ Panel {
             color: root.foreground
             font.family: root.fontFamily
             font.pixelSize: Style.font.title
-            font.bold: true
+            font.weight: Font.DemiBold
           }
         }
 
         Column {
           visible: root.view === "config"
           width: parent.width
-          spacing: Style.space(4)
 
-          Text {
-            textFormat: Text.PlainText
-            text: strings.t("cfg.name")
-            color: root.dim
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.bodySmall
-          }
-
-          ConduitField {
-            id: nameField
-            width: parent.width
-            enabled: !root.configLoading && !root.configSaving
-            placeholderText: strings.t("cfg.namePlaceholder")
-            font.family: Style.font.family
-            font.pixelSize: Style.font.body
+          ConduitSectionLabel {
+            text: strings.t("cfg.account")
             foreground: root.foreground
-            horizontalPadding: Style.spacing.controlGap
-            verticalPadding: Style.spacing.controlPaddingY
-            onAccepted: userField.forceActiveFocus()
-            Keys.onEscapePressed: root.closeConfig()
-          }
-        }
-
-        Column {
-          visible: root.view === "config"
-          width: parent.width
-          spacing: Style.space(4)
-
-          Text {
-            textFormat: Text.PlainText
-            text: strings.t("cfg.username")
-            color: root.dim
             font.family: root.fontFamily
-            font.pixelSize: Style.font.bodySmall
           }
-
-          ConduitField {
-            id: userField
+          Item {
             width: parent.width
-            enabled: !root.configLoading && !root.configSaving
-            placeholderText: strings.t("cfg.usernamePlaceholder")
-            font.family: Style.font.family
-            font.pixelSize: Style.font.body
-            foreground: root.foreground
-            horizontalPadding: Style.spacing.controlGap
-            verticalPadding: Style.spacing.controlPaddingY
-            onAccepted: passField.forceActiveFocus()
-            Keys.onEscapePressed: root.closeConfig()
+            height: Style.space(48)
+            Text {
+              id: nameFieldLabel
+              anchors.left: parent.left
+              anchors.verticalCenter: parent.verticalCenter
+              width: Style.space(96)
+              elide: Text.ElideRight
+              textFormat: Text.PlainText
+              text: strings.t("cfg.name")
+              color: root.dim
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.body
+            }
+
+            ConduitField {
+              id: nameField
+              anchors.left: nameFieldLabel.right
+              anchors.leftMargin: Style.space(12)
+              anchors.right: parent.right
+              anchors.verticalCenter: parent.verticalCenter
+              enabled: !root.configLoading && !root.configSaving
+              placeholderText: strings.t("cfg.namePlaceholder")
+              onAccepted: userField.forceActiveFocus()
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.body
+              foreground: root.foreground
+              horizontalPadding: Style.spacing.controlGap
+              verticalPadding: Style.spacing.controlPaddingY
+              Keys.onEscapePressed: root.closeConfig()
+            }
+          }
+          Item {
+            width: parent.width
+            height: Style.space(48)
+            Text {
+              id: userFieldLabel
+              anchors.left: parent.left
+              anchors.verticalCenter: parent.verticalCenter
+              width: Style.space(96)
+              elide: Text.ElideRight
+              textFormat: Text.PlainText
+              text: strings.t("cfg.username")
+              color: root.dim
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.body
+            }
+
+            ConduitField {
+              id: userField
+              anchors.left: userFieldLabel.right
+              anchors.leftMargin: Style.space(12)
+              anchors.right: parent.right
+              anchors.verticalCenter: parent.verticalCenter
+              enabled: !root.configLoading && !root.configSaving
+              placeholderText: strings.t("cfg.usernamePlaceholder")
+              onAccepted: passField.forceActiveFocus()
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.body
+              foreground: root.foreground
+              horizontalPadding: Style.spacing.controlGap
+              verticalPadding: Style.spacing.controlPaddingY
+              Keys.onEscapePressed: root.closeConfig()
+            }
+          }
+          Item {
+            width: parent.width
+            height: Style.space(48)
+            Text {
+              id: passFieldLabel
+              anchors.left: parent.left
+              anchors.verticalCenter: parent.verticalCenter
+              width: Style.space(96)
+              elide: Text.ElideRight
+              textFormat: Text.PlainText
+              text: strings.t("cfg.password")
+              color: root.dim
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.body
+            }
+
+            ConduitField {
+              id: passField
+              anchors.left: passFieldLabel.right
+              anchors.leftMargin: Style.space(12)
+              anchors.right: parent.right
+              anchors.verticalCenter: parent.verticalCenter
+              enabled: !root.configLoading && !root.configSaving
+              password: true
+              placeholderText: root.hasSavedPassword ? strings.t("cfg.passwordSaved") : strings.t("cfg.passwordPlaceholder")
+              onAccepted: root.saveConfig(true)
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.body
+              foreground: root.foreground
+              horizontalPadding: Style.spacing.controlGap
+              verticalPadding: Style.spacing.controlPaddingY
+              Keys.onEscapePressed: root.closeConfig()
+            }
           }
         }
 
         Column {
           visible: root.view === "config"
           width: parent.width
-          spacing: Style.space(4)
+          spacing: Style.space(12)
 
-          Text {
-            textFormat: Text.PlainText
-            text: strings.t("cfg.password")
-            color: root.dim
+          ConduitSectionLabel {
+            text: strings.t("cfg.connection")
+            foreground: root.foreground
             font.family: root.fontFamily
-            font.pixelSize: Style.font.bodySmall
+            height: implicitHeight
           }
-
-          ConduitField {
-            id: passField
-            width: parent.width
-            password: true
-            enabled: !root.configLoading && !root.configSaving
-            placeholderText: root.hasSavedPassword ? strings.t("cfg.passwordSaved") : strings.t("cfg.passwordPlaceholder")
-            font.family: Style.font.family
-            font.pixelSize: Style.font.body
-            foreground: root.foreground
-            horizontalPadding: Style.spacing.controlGap
-            verticalPadding: Style.spacing.controlPaddingY
-            onAccepted: root.saveConfig(true)
-            Keys.onEscapePressed: root.closeConfig()
-          }
-        }
-
-        Column {
-          visible: root.view === "config"
-          width: parent.width
-          spacing: Style.space(10)
 
           ConduitToggleRow {
             width: parent.width
@@ -1590,59 +1784,43 @@ Panel {
           }
         }
 
-        Row {
-          visible: root.view === "config"
-          spacing: Style.space(8)
-
-          ConduitButton {
-            text: root.configSaving ? strings.t("cfg.saving") : strings.t("cfg.saveConnect")
-            primary: true
-            enabled: !root.configLoading && !root.configSaving
-            foreground: root.foreground
-            fontFamily: root.fontFamily
-            onClicked: root.saveConfig(true)
-          }
-
-          ConduitButton {
-            text: strings.t("cfg.save")
-            enabled: !root.configLoading && !root.configSaving
-            foreground: root.foreground
-            fontFamily: root.fontFamily
-            onClicked: root.saveConfig(false)
-          }
-        }
-
-        // Destructive action, kept apart from the save buttons.
-        Rectangle {
-          visible: root.view === "config"
-          width: parent.width
-          height: 1
-          color: Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.15)
-        }
-
         Item {
           visible: root.view === "config"
           width: parent.width
-          height: deleteButton.implicitHeight
-
-          Text {
-            anchors.left: parent.left
-            anchors.verticalCenter: parent.verticalCenter
-            textFormat: Text.PlainText
-            text: strings.t("cfg.deleteLabel")
-            color: root.dim
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.body
-          }
+          height: saveActions.implicitHeight
 
           ConduitButton {
-            id: deleteButton
-            anchors.right: parent.right
-            text: root.confirmDelete ? strings.t("cfg.deleteConfirm") : strings.t("cfg.delete")
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+            quiet: true
             danger: true
+            text: root.confirmDelete ? strings.t("cfg.deleteConfirm") : strings.t("cfg.delete")
             foreground: root.foreground
             fontFamily: root.fontFamily
             onClicked: root.deleteFromConfig()
+          }
+
+          Row {
+            id: saveActions
+            anchors.right: parent.right
+            spacing: Style.space(12)
+
+            ConduitButton {
+              text: strings.t("cfg.save")
+              enabled: !root.configLoading && !root.configSaving
+              foreground: root.foreground
+              fontFamily: root.fontFamily
+              onClicked: root.saveConfig(false)
+            }
+
+            ConduitButton {
+              text: root.configSaving ? strings.t("cfg.saving") : strings.t("cfg.saveConnect")
+              primary: true
+              enabled: !root.configLoading && !root.configSaving
+              foreground: root.foreground
+              fontFamily: root.fontFamily
+              onClicked: root.saveConfig(true)
+            }
           }
         }
       }

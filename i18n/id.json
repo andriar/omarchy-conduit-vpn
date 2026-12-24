@@ -67,7 +67,6 @@
   "cfg.saveConnect": "Simpan & Hubungkan",
   "cfg.saving": "Menyimpan...",
   "cfg.save": "Simpan",
-  "cfg.deleteLabel": "Hapus VPN ini",
   "cfg.delete": "Hapus",
   "cfg.deleteConfirm": "Yakin? Klik lagi",
   "cfg.loadFailed": "Pengaturan %1 tidak bisa dibaca. Tidak ada yang diubah.",
@@ -91,5 +90,14 @@
   "list.add": "Tambah VPN",
   "list.errorTitle": "Daftar VPN tidak bisa dibaca",
   "list.errorHint": "Cek apakah NetworkManager jalan.",
-  "list.retry": "Coba lagi"
+  "list.retry": "Coba lagi",
+  "list.offTitle": "Tidak tersambung",
+  "list.offBody": "Lalu lintas lewat jaringan biasa.",
+  "list.connectTo": "Sambungkan %1",
+  "list.details": "Lihat detail",
+  "list.all": "Semua koneksi",
+  "list.other": "Koneksi lain",
+  "cfg.account": "Akun",
+  "cfg.connection": "Koneksi",
+  "hero.lost": "%1 % hilang dalam 1 jam"
 }

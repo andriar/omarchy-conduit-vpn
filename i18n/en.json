@@ -67,7 +67,6 @@
   "cfg.saveConnect": "Save & Connect",
   "cfg.saving": "Saving...",
   "cfg.save": "Save",
-  "cfg.deleteLabel": "Delete this VPN",
   "cfg.delete": "Delete",
   "cfg.deleteConfirm": "Sure? Click again",
   "cfg.loadFailed": "Could not read the settings of %1. Nothing was changed.",
@@ -91,5 +90,14 @@
   "list.add": "Add a VPN",
   "list.errorTitle": "Could not read your VPNs",
   "list.errorHint": "Check that NetworkManager is running.",
-  "list.retry": "Try again"
+  "list.retry": "Try again",
+  "list.offTitle": "Not connected",
+  "list.offBody": "Traffic goes through your normal network.",
+  "list.connectTo": "Connect %1",
+  "list.details": "Show details",
+  "list.all": "All connections",
+  "list.other": "Other connections",
+  "cfg.account": "Account",
+  "cfg.connection": "Connection",
+  "hero.lost": "%1 % lost in 1 h"
 }
