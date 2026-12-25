@@ -16,7 +16,7 @@ Conduit is a small family of Omarchy bar widgets (VPN today, SSH tunnels next). 
 
 ## Layout
 
-This widget still follows the layout from before kit v11 (the design system's `FOUNDATION.md`, "Layout", has the new one, which Docker and Notifications use): one popup width (432 px), one outer padding (24 px) with no inset of its own anywhere else, gaps of 6, 12, 18 or 24 px, a row shows only its switch until hovered or selected, and label-left forms. `scripts/layout-check.sh` (run by `scripts/check.sh`) fails on the width and the spacing scale.
+The layout follows the design system's `FOUNDATION.md`, "Layout": one popup width (351 units), 15 of padding, gaps on the 3 px scale, and rows that belong together on one rounded surface. `scripts/layout-check.sh` (run by `scripts/check.sh`) fails on the width and the spacing scale.
 
 ## Theme: tokens only
 
@@ -33,7 +33,7 @@ The accent colour is no longer used for state. Connected is shown by the status 
 
 ## Dots
 
-- Pitch 6 px for chart texture and the list view's numeral, 8 px for the detail numeral. Bar icons are square 1 px dots (14 x 14), so they stay sharp at their size. Never scale to a non-multiple: dots blur.
+- Pitch 6 px for chart texture, 7 units for the detail numeral. Lists and headers write numbers as text. Bar icons are square 1 px dots (14 x 14), so they stay sharp at their size. Never scale to a non-multiple: dots blur.
 - Numerals are our own 5 x 7 bitmaps (`Glyphs.js`). Nothing's Ndot font is proprietary and is **not** used or imitated pixel for pixel.
 - Icons are 11 x 11 (`Glyphs.js`, 100 icons in six groups). Lit dots use `ink`; secondary icons use `dim`. Never `signal`, except `fault`, `warning` and `shield-alert` while they stand for a live fault.
 - A change of numeral or icon **morphs dot by dot** (see Motion).
@@ -48,14 +48,17 @@ Shared kit (`Conduit*.qml`, pinned by `ui.lock`, see "Sharing the kit"):
 | `ConduitIcon` | A line icon (kit v11): `name` is a key of `Glyphs.LINE_ICONS`; anything else falls back to dots. |
 | `ConduitSurface` | The rounded fill shared by the rows of a group (kit v11): `first`, `last`, `hot`, `selected`. |
 | `ConduitIconButton` | Round line-icon button; `active` fills it. `busy` turns the icon while the work it started runs (kit v8). |
-| `ConduitRow` | A list row (kit v9): name, one muted line, a switch; extra actions appear on hover or keyboard selection. |
+| `ConduitHeader` | The top line of a view (kit v12): title, short status, icon buttons; `backText` makes it a drill-down header. |
+| `ConduitRow` | A list row on its surface (redrawn in kit v12): `title`, optional `detail` line, `value` and `meta` at the right, `mark`, a switch. Children are the extra actions, shown on hover or keyboard selection. `below` adds content to the same surface. |
+| `ConduitFieldRow` | One line of a form on its surface (kit v12): label left, bare field, optional second field as a child. |
+| `ConduitMessage` | The line below a list or form (kit v12): `error` adds the red mark, `actionText` a button. |
 | `ConduitSectionLabel` | The muted title above a group (kit v9). |
 | `ConduitSwitch` | On/off. `checked`, `busy`, `toggled()`. |
 | `ConduitButton` | Pill actions. `primary` = the one solid ink button, default = soft tint, `danger` looks like the default (the confirm step warns), `quiet` is text only (kit v9). |
 | `ConduitField` | Single-line input: soft fill, 1 px ink ring only while focused. |
-| `ConduitToggleRow` | A setting: title, one dim line, a switch. |
+| `ConduitToggleRow` | A setting: title, explanation, a switch. `surface` puts it on its group's surface (kit v12). |
 | `ConduitSlider` | A value on a line of dots (kit v5). Unipolar or bipolar; steps, never eased; `released(value)` once per gesture. |
-| `ConduitSegmented` | One of 2 to 4 options on a pill track; the selected pill slides in 140 ms. `options`, `value`, `changed(value)`. |
+| `ConduitSegmented` | One of 2 to 4 options on a pill track; the selected pill slides in 140 ms. `options`, `value`, `changed(value)`. Fills the `width` it is given (kit v12). |
 | `ConduitEqColumns` | An equalizer as dot columns, -range to +range dB. `bands`, `committed(index, db)`. |
 | `ConduitBattery` | Dot numeral plus a ten-dot gauge. Charging blinks the next dot, low turns the dots into rings (never red). |
 | `ConduitBarIcon` | The bar icon, in dots (kit v7). `icon` is a key of `Glyphs.BAR_ICONS` (14 x 14 square dots at a 1 px pitch, kit v9). One icon per state (shield-off, shield-on); the dots morph, the colour never changes. Needs `Glyphs.js`. |
@@ -76,17 +79,17 @@ Data for the charts comes from `Model.hist*` (pure functions, unit-tested): one 
 
 ## Views
 
-**Popup.** 416 px wide (content width 412 at default scale), at most 552 px high. Views: *list*, *detail*, and the drill-downs *settings*, *add*, *code*. A drill-down starts with a back arrow and the item's name. Esc goes back one level.
+**Popup.** 351 units wide, at most 552 high. Views: *list*, *detail*, and the drill-downs *settings*, *add*, *code*. A drill-down starts with a back arrow and the item's name. Esc goes back one level.
 
-**List row** (52 px): name (bold when connected), dim subtitle, then controls: sparkline (connected only), extras (key), gear, switch. Tapping the row opens its **detail**. Only the switch toggles (Enter on a keyboard-selected row still toggles).
+**List.** Every connected VPN has its own surface: status light, name, address and time online, latency, switch. When it is the only one, its last hour is drawn below. A fault puts a red mark there, says so in words and offers `Reconnect`. The other VPNs share one surface, one line each. With nothing connected, the last used VPN comes first. The key and settings buttons appear on hover or keyboard selection. Clicking a row opens its **detail**; only the switch (or Enter on a selected row) toggles.
 
-**Detail** (about 480 px): back, name, gear; hero numeral (latest ms) with status light and state; range control (15 min | 1 h | 24 h, selected outlined); chart; two stat cells (lost %, restarts, both follow the selected range); one button, `Reconnect`, filled and named `Reconnect now` on a fault. A fault shows one line: the tunnel is up but nothing passes, and that Conduit reconnects automatically.
+**Detail**: back, name, settings; the latest latency in dots with status light and state; range control (15 min, 1 h, 24 h), chart and two totals (lost %, restarts, both follow the range) on one surface; one button: `Connect`, `Reconnect`, or `Reconnect now` on a fault. A fault says that the tunnel is up but nothing passes, and that Conduit reconnects automatically.
 
 **Chart rules.** Scale 0 to 1.5 x p95, rounded up to 10 ms. Lost samples break the line and draw a red dot band (at least 14 px wide). A restart is a dotted red rule with a dot on top. No data: "Collecting data..." and no line. A gap with no measurement is not a fault.
 
-**Settings view.** Fields first, then switches, then the primary (`Save & Connect`) and one secondary (`Save`). Below a thin divider: "Delete this ..." with a `danger` button that asks "Sure? Click again".
+**Settings view.** Fields on one surface, switches on the next, then one line: `Delete` as quiet text ("Sure? Click again"), `Save`, and the primary `Save & Connect`. WireGuard has no login, so it shows no login fields.
 
-**Status and errors.** One line at the top of the list, in the urgent colour for errors. Notifications repeat important failures.
+**Status and errors.** One message below the list or form, with a red mark for errors and a way to the settings of the VPN it is about. Notifications repeat important failures.
 
 **Bar icon.** One glyph, static always (a fault is shown by shape, never by animation, so an idle bar costs nothing). Full opacity when active, 70 % idle, 50 % busy. Tooltip starts with `Conduit · `.
 
