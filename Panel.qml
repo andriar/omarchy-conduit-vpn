@@ -105,7 +105,7 @@ Panel {
 
   readonly property color foreground: bar ? bar.foreground : Commons.Color.foreground
   readonly property color urgent: bar ? bar.urgent : Commons.Color.urgent
-  readonly property color dim: Qt.darker(foreground, 1.55)
+  readonly property color dim: Qt.tint(Commons.Color.background, Qt.alpha(foreground, 0.65))
   // Words are set in a sans; addresses and measurements keep the bar's monospace.
   readonly property string fontFamily: "Adwaita Sans"
   readonly property string monoFamily: bar ? bar.fontFamily : Style.font.family

@@ -16,7 +16,7 @@ Item {
   property string lostText: "no answer"
   property string restartText: "restart"
   property color ink: Commons.Color.foreground
-  property color dim: Qt.darker(Commons.Color.foreground, 1.55)
+  property color dim: Qt.tint(Commons.Color.background, Qt.alpha(Commons.Color.foreground, 0.65))
   property color dotOff: Qt.rgba(ink.r, ink.g, ink.b, 0.16)
   property color signal: Commons.Color.urgent
   property color surface: Qt.rgba(ink.r, ink.g, ink.b, 0.08)

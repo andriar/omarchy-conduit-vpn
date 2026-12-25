@@ -16,7 +16,7 @@ Conduit is a small family of Omarchy bar widgets (VPN today, SSH tunnels next). 
 
 ## Layout
 
-The rules are in the design system, `FOUNDATION.md`, "Layout": one popup width (432 px), one outer padding (24 px) with no inset of its own anywhere else, gaps of 6, 12, 18 or 24 px, a row shows only its switch until hovered or selected, and label-left forms. `scripts/layout-check.sh` (run by `scripts/check.sh`) fails on the width and the spacing scale.
+This widget still follows the layout from before kit v11 (the design system's `FOUNDATION.md`, "Layout", has the new one, which Docker and Notifications use): one popup width (432 px), one outer padding (24 px) with no inset of its own anywhere else, gaps of 6, 12, 18 or 24 px, a row shows only its switch until hovered or selected, and label-left forms. `scripts/layout-check.sh` (run by `scripts/check.sh`) fails on the width and the spacing scale.
 
 ## Theme: tokens only
 
@@ -24,7 +24,7 @@ The rules are in the design system, `FOUNDATION.md`, "Layout": one popup width (
 |---|---|---|
 | `ground` | `Commons.Color.background` | Panel background |
 | `ink` | `bar.foreground` (fallback `Commons.Color.foreground`) | Text, line, lit dots |
-| `dim` | `Qt.darker(foreground, 1.55)` | Secondary text, axes |
+| `dim` | 65 % `foreground` over `background` | Secondary text, axes |
 | `dot-off` | `foreground` at 16 % | Unlit dots, grid rules |
 | `signal` | `bar.urgent` (fallback `Commons.Color.urgent`) | The three red uses above |
 | radii, spacing, type | `Style.cornerRadius`, `Style.space(n)`, `Style.font.*` | All sizes |
@@ -33,7 +33,7 @@ The accent colour is no longer used for state. Connected is shown by the status 
 
 ## Dots
 
-- Pitch 6 px for chart texture and the list view's numeral, 8 px for the detail numeral. Button and bar icons are square 1 px dots (16 x 16 and 14 x 14), so they stay sharp at their size. Never scale to a non-multiple: dots blur.
+- Pitch 6 px for chart texture and the list view's numeral, 8 px for the detail numeral. Bar icons are square 1 px dots (14 x 14), so they stay sharp at their size. Never scale to a non-multiple: dots blur.
 - Numerals are our own 5 x 7 bitmaps (`Glyphs.js`). Nothing's Ndot font is proprietary and is **not** used or imitated pixel for pixel.
 - Icons are 11 x 11 (`Glyphs.js`, 100 icons in six groups). Lit dots use `ink`; secondary icons use `dim`. Never `signal`, except `fault`, `warning` and `shield-alert` while they stand for a live fault.
 - A change of numeral or icon **morphs dot by dot** (see Motion).
@@ -45,7 +45,9 @@ Shared kit (`Conduit*.qml`, pinned by `ui.lock`, see "Sharing the kit"):
 | Component | Use it for |
 |---|---|
 | `ConduitEmptyState` | Loading, empty and error views (kit v8). `kind`, `icon`, `title`, `hint`, `actionText`, `action()`. |
-| `ConduitIconButton` | Round dot-icon button. `busy` turns the icon while the work it started runs (kit v8). |
+| `ConduitIcon` | A line icon (kit v11): `name` is a key of `Glyphs.LINE_ICONS`; anything else falls back to dots. |
+| `ConduitSurface` | The rounded fill shared by the rows of a group (kit v11): `first`, `last`, `hot`, `selected`. |
+| `ConduitIconButton` | Round line-icon button; `active` fills it. `busy` turns the icon while the work it started runs (kit v8). |
 | `ConduitRow` | A list row (kit v9): name, one muted line, a switch; extra actions appear on hover or keyboard selection. |
 | `ConduitSectionLabel` | The muted title above a group (kit v9). |
 | `ConduitSwitch` | On/off. `checked`, `busy`, `toggled()`. |
@@ -57,7 +59,7 @@ Shared kit (`Conduit*.qml`, pinned by `ui.lock`, see "Sharing the kit"):
 | `ConduitEqColumns` | An equalizer as dot columns, -range to +range dB. `bands`, `committed(index, db)`. |
 | `ConduitBattery` | Dot numeral plus a ten-dot gauge. Charging blinks the next dot, low turns the dots into rings (never red). |
 | `ConduitBarIcon` | The bar icon, in dots (kit v7). `icon` is a key of `Glyphs.BAR_ICONS` (14 x 14 square dots at a 1 px pitch, kit v9). One icon per state (shield-off, shield-on); the dots morph, the colour never changes. Needs `Glyphs.js`. |
-| `ConduitIconButton` | Round icon button for popup headers and rows with a dot icon (`icon` = key of `Glyphs.ICONS`). 6 % tint on hover, 12 % pressed, no outline. |
+| `ConduitIconButton` | Round icon button for popup headers and rows with a line icon (`icon` = key of `Glyphs.LINE_ICONS`). 10 % tint on hover, 16 % pressed, no outline. |
 
 Dot components (part of the pinned kit from version 3; `Glyphs.js` is pinned by `ui.lock` too from version 7):
 
