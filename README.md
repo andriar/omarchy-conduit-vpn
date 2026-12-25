@@ -90,7 +90,7 @@ omarchy plugin enable io.github.andriar.conduit-vpn
 1. Click the shield icon in the bar to open the list.
 2. **+** imports a profile. **Choose file...** closes the popup for a moment (the file dialog takes focus), imports the file straight away and reopens on the new VPN's settings.
 3. In the settings, fill in the username and password and press **Save & Connect**.
-4. Click a VPN's row for its latency chart and a **Reconnect** button. The gear opens its settings, the key icon connects with a one-time password, the switch connects or disconnects.
+4. Click a VPN's row for its latency chart and a **Reconnect** button. The sliders icon opens its settings, the key icon connects with a one-time password, the switch connects or disconnects.
 
 Open the popup from a keybinding: `omarchy-shell io.github.andriar.conduit-vpn toggle`.
 
@@ -108,7 +108,7 @@ Open the popup from a keybinding: `omarchy-shell io.github.andriar.conduit-vpn t
 
 | Symptom | Likely cause |
 |---|---|
-| "Login rejected by the server" (`AUTH_FAILED` in the log) | Wrong username, password or OTP. Check the gear, or use the key icon for a one-time password. |
+| "Login rejected by the server" (`AUTH_FAILED` in the log) | Wrong username, password or OTP. Check Settings, or use the key icon for a one-time password. |
 | Import fails with `unsupported blob/xml element` | The `.ovpn` uses a `<connection>` block, which NetworkManager's importer does not support. Move its `remote`/`proto` lines to the top level, or ask for a different profile. |
 | Nothing in the list | Install `networkmanager-openvpn` (for OpenVPN) and check `nmcli connection show`. |
 | The popup closed after picking a file | By design: the dialog takes focus. It reopens on the new VPN's settings. |
