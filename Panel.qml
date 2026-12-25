@@ -1384,6 +1384,11 @@ Panel {
           enabled: !root.configLoading && !root.configSaving
           // WireGuard has no username or password.
           readonly property bool login: { var v = root.vpnOf(root.configUuid); return !v || v.type !== "wireguard" }
+          // Right after an import the type is known only once the list has been read again. The login
+          // fields then go away, and the cursor with them: put it on the name.
+          onLoginChanged: Qt.callLater(function() {
+            if (root.view === "config" && !settings.login && !root.nameFieldItem.activeFocus) root.focusForm()
+          })
 
           Column {
             width: parent.width

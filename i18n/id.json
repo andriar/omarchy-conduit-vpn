@@ -67,7 +67,7 @@
   "cfg.saving": "Menyimpan...",
   "cfg.save": "Simpan",
   "cfg.delete": "Hapus",
-  "cfg.deleteConfirm": "Yakin? Klik lagi",
+  "cfg.deleteConfirm": "Yakin?",
   "cfg.loadFailed": "Pengaturan %1 tidak bisa dibaca. Tidak ada yang diubah.",
   "save.passwordInvalid": "Password ini tidak bisa disimpan: NetworkManager tidak bisa menyimpan koma, baris baru, atau spasi di awal atau akhir. Ganti password atau sambungkan lewat ikon kunci.",
   "detail.fault": "Tidak ada trafik",

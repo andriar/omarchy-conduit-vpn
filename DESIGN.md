@@ -87,7 +87,7 @@ Data for the charts comes from `Model.hist*` (pure functions, unit-tested): one 
 
 **Chart rules.** Scale 0 to 1.5 x p95, rounded up to 10 ms. Lost samples break the line and draw a red dot band (at least 14 px wide). A restart is a dotted red rule with a dot on top. No data: "Collecting data..." and no line. A gap with no measurement is not a fault.
 
-**Settings view.** Fields on one surface, switches on the next, then one line: `Delete` as quiet text ("Sure? Click again"), `Save`, and the primary `Save & Connect`. WireGuard has no login, so it shows no login fields.
+**Settings view.** Fields on one surface, switches on the next, then one line: `Delete` as quiet text ("Sure?"), `Save`, and the primary `Save & Connect`. WireGuard has no login, so it shows no login fields.
 
 **Status and errors.** One message below the list or form, with a red mark for errors and a way to the settings of the VPN it is about. Notifications repeat important failures.
 
