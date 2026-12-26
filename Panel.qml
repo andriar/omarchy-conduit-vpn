@@ -105,7 +105,7 @@ Panel {
 
   readonly property color foreground: bar ? bar.foreground : Commons.Color.foreground
   readonly property color urgent: bar ? bar.urgent : Commons.Color.urgent
-  readonly property color dim: Qt.darker(foreground, 1.55)
+  readonly property color dim: Qt.tint(Commons.Color.background, Qt.alpha(foreground, 0.65))
   // Words are set in a sans; addresses and measurements keep the bar's monospace.
   readonly property string fontFamily: "Adwaita Sans"
   readonly property string monoFamily: bar ? bar.fontFamily : Style.font.family
@@ -1206,6 +1206,7 @@ Panel {
           spacing: Style.space(6)
 
           ConduitIconButton {
+            id: detailBack
             anchors.verticalCenter: parent.verticalCenter
             icon: "back"
             tooltipText: strings.t("tip.back")
@@ -1217,7 +1218,8 @@ Panel {
           Text {
             anchors.verticalCenter: parent.verticalCenter
             textFormat: Text.PlainText
-            width: parent.width - Style.space(88)
+            // Fills the row, so the settings icon ends on the same line as the "+" of the list.
+            width: parent.width - detailBack.width - detailGear.width - 2 * parent.spacing - Style.space(9) + (detailGear.width - Style.space(18)) / 2
             elide: Text.ElideRight
             text: root.detailName
             color: root.foreground
@@ -1227,6 +1229,7 @@ Panel {
           }
 
           ConduitIconButton {
+            id: detailGear
             anchors.verticalCenter: parent.verticalCenter
             icon: "gear"
             tooltipText: strings.t("tip.settings")

@@ -15,7 +15,7 @@ Item {
   property int range: 10
   property color foreground: Commons.Color.foreground
   property string fontFamily: Style.font.family
-  readonly property color dim: Qt.darker(foreground, 1.55)
+  readonly property color dim: Qt.tint(Commons.Color.background, Qt.alpha(foreground, 0.65))
 
   signal committed(int index, int db)
 

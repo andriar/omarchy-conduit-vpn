@@ -8,12 +8,14 @@ import qs.Ui
 TextField {
   id: root
 
+  property real radius: Style.space(12)
+
   accent: root.foreground
   horizontalPadding: Style.space(14)
   verticalPadding: Style.space(9)
 
   background: Rectangle {
-    radius: Style.space(12)
+    radius: root.radius
     color: Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b,
       root.activeFocus ? 0.12 : (root.hovered ? 0.10 : 0.07))
     border.width: root.activeFocus ? 1 : 0

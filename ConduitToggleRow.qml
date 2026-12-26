@@ -15,7 +15,7 @@ Item {
 
   signal toggled()
 
-  readonly property color dim: Qt.darker(foreground, 1.55)
+  readonly property color dim: Qt.tint(Commons.Color.background, Qt.alpha(foreground, 0.65))
 
   implicitHeight: Math.max(textColumn.implicitHeight, toggle.implicitHeight)
 

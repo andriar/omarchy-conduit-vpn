@@ -68,7 +68,7 @@ Item {
           anchors.centerIn: parent
           textFormat: Text.PlainText
           text: cell.modelData.label
-          color: (cell.selected || area.containsMouse) ? root.foreground : Qt.darker(root.foreground, 1.55)
+          color: (cell.selected || area.containsMouse) ? root.foreground : Qt.tint(Commons.Color.background, Qt.alpha(root.foreground, 0.65))
           font.family: root.fontFamily
           font.pixelSize: Style.font.body
           font.bold: cell.selected
